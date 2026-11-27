@@ -81,6 +81,39 @@ describe('mock fields', () => {
     expect((await api.update(field.id, { location: null })).location).toBeNull()
   })
 
+  it('keeps the point when the key is missing, replaces it and removes it with null', async () => {
+    const api = make()
+    const field = await api.create({ ...potato, location: { latitude: 43.25, longitude: 76.9 } })
+    expect(field).toMatchObject({ regionId: null, districtId: null })
+
+    expect((await api.update(field.id, { name: 'A' })).location).toEqual({
+      latitude: 43.25,
+      longitude: 76.9,
+    })
+    const moved = await api.update(field.id, { location: { latitude: 50, longitude: 70.123456 } })
+    expect(moved.location).toEqual({ latitude: 50, longitude: 70.123456 })
+    expect((await api.update(field.id, { location: null })).location).toBeNull()
+  })
+
+  it('refuses a point outside the range or with more than 6 digits after the point', async () => {
+    const api = make()
+    const field = await api.create(potato)
+    const bad = [
+      { latitude: 91, longitude: 76 },
+      { latitude: 43, longitude: -181 },
+      { latitude: 43.1234567, longitude: 76 },
+    ]
+
+    for (const location of bad) {
+      await expect(api.create({ ...potato, location })).rejects.toMatchObject({
+        status: 400,
+        code: 'validation_failed',
+      })
+      await expect(api.update(field.id, { location })).rejects.toMatchObject({ status: 400 })
+    }
+    expect((await api.get(field.id)).location).toBeNull()
+  })
+
   it('answers 404 for a missing field and deletes an existing one', async () => {
     const api = make()
     const field = await api.create(potato)
