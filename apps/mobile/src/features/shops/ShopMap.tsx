@@ -5,12 +5,11 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import type { Shop, ShopPoint } from '@/api/shops'
+import { MAP_STYLE, toLngLat } from '@/lib/map'
 import { colors, sizes, spacing } from '@/theme/tokens'
 
 import { distanceLabel, zoomForRadius } from './helpers'
 
-// The vector style of OpenFreeMap: no key, OpenStreetMap data; the attribution button of the map stays on
-const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
 const FLY_DURATION_MS = 600
 
 type Props = {
@@ -25,8 +24,6 @@ type Props = {
   // the farmer's own point; null when only the centre of a region is known
   userPoint: ShopPoint | null
 }
-
-const lngLat = (point: ShopPoint): [number, number] => [point.longitude, point.latitude]
 
 // The map of screen 18: a pin per shop (the selected one filled), the farmer's blue dot, the camera over the
 // search centre and a flight to the shop that gets selected. The only file that imports MapLibre.
@@ -69,17 +66,17 @@ export function ShopMap({
     if (before.focusId === focusId) return
     const target = shown.current.find((shop) => shop.id === focusId)
     if (!target) return
-    camera.current?.flyTo({ center: lngLat(target), duration: FLY_DURATION_MS })
+    camera.current?.flyTo({ center: toLngLat(target), duration: FLY_DURATION_MS })
   }, [latitude, longitude, radiusKm, focusId])
 
   return (
     <Map style={styles.map} mapStyle={MAP_STYLE} attribution logo>
       <Camera
         ref={camera}
-        initialViewState={{ center: lngLat(center), zoom: zoomForRadius(radiusKm) }}
+        initialViewState={{ center: toLngLat(center), zoom: zoomForRadius(radiusKm) }}
       />
       {userPoint ? (
-        <Marker id="user" lngLat={lngLat(userPoint)} anchor="center">
+        <Marker id="user" lngLat={toLngLat(userPoint)} anchor="center">
           <View style={styles.userHalo} importantForAccessibility="no-hide-descendants">
             <View style={styles.userDot} />
           </View>
@@ -95,7 +92,7 @@ export function ShopMap({
           <Marker
             key={shop.id}
             id={shop.id}
-            lngLat={lngLat(shop)}
+            lngLat={toLngLat(shop)}
             anchor="bottom"
             selected={selected}
             onPress={() => onSelect(shop.id)}
