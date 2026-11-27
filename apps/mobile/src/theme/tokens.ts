@@ -87,6 +87,9 @@ export const sizes = {
   // the blue dot of the farmer on the map and the translucent circle around it (frame 18)
   userDot: 20,
   userHalo: 96,
+  // the map in the field form where the farmer marks the field, and the box of its pin (frame 07)
+  fieldMap: 170,
+  fieldPin: 40,
 } as const
 
 export const fonts = {
