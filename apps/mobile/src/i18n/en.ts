@@ -333,6 +333,10 @@ export const en: Translation = {
   },
   // the fields of a farmer (screens 06, 07)
   fields: {
+    point: {
+      mapSet: 'Field map: the point is set',
+      mapEmpty: 'Field map: the point is not set',
+    },
     title: 'My fields',
     newTitle: 'New field',
     editTitle: 'Field',

@@ -337,6 +337,10 @@ export const ru = {
   },
   // the fields of a farmer (screens 06, 07)
   fields: {
+    point: {
+      mapSet: 'Карта поля: точка отмечена',
+      mapEmpty: 'Карта поля: точка не отмечена',
+    },
     title: 'Мои поля',
     newTitle: 'Новое поле',
     editTitle: 'Поле',

@@ -334,6 +334,10 @@ export const kk: Translation = {
   },
   // the fields of a farmer (screens 06, 07); the kk texts wait for the proofreading (#88)
   fields: {
+    point: {
+      mapSet: 'Егістік картасы: нүкте белгіленген',
+      mapEmpty: 'Егістік картасы: нүкте белгіленбеген',
+    },
     title: 'Менің егістіктерім',
     newTitle: 'Жаңа егістік',
     editTitle: 'Егістік',
