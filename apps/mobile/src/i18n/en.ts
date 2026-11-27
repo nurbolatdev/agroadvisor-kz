@@ -375,7 +375,7 @@ export const en: Translation = {
       noArea: 'Enter an area above zero, for example 2.5',
       offline: 'No connection to the server. The field was not saved',
       notFound: 'Field not found. It may have been deleted already',
-      invalid: 'The server did not accept the field. Check the name and the area',
+      invalid: 'The server did not accept the field. Check the name, the area and the point',
       rateLimited: 'Too many requests. Wait a minute',
       server: 'Could not save the field. Try again',
       limit: 'The limit is reached: you already have 100 fields. Delete one you do not need',
