@@ -18,7 +18,7 @@ jest.mock('@/services', () => ({
   regionsApi: { list: (...a: unknown[]) => mockRegions(...a) },
   useProfile: { getState: () => ({ load: async () => undefined, me: mockMe }) },
 }))
-jest.mock('./expoLocation', () => ({
+jest.mock('@/lib/location/expoLocation', () => ({
   getPermission: (...a: unknown[]) => mockPermission(...a),
   requestPermission: (...a: unknown[]) => mockRequest(...a),
   getPosition: (...a: unknown[]) => mockPosition(...a),

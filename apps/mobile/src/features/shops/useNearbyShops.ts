@@ -4,7 +4,7 @@ import { AppState } from 'react-native'
 import { type Shop, type ShopPoint, SHOPS_LIMIT } from '@/api/shops'
 import { regionsApi, shopsApi, useProfile } from '@/services'
 
-import { getPermission, getPosition, requestPermission } from './expoLocation'
+import { getPermission, getPosition, requestPermission } from '@/lib/location/expoLocation'
 import {
   NEAR_RADIUS_KM,
   REGION_RADIUS_KM,
