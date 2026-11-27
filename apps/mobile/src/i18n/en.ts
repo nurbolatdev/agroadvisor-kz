@@ -334,6 +334,16 @@ export const en: Translation = {
   // the fields of a farmer (screens 06, 07)
   fields: {
     point: {
+      label: 'Location',
+      myPlace: 'My place',
+      hint: 'The coordinates are needed for the weather and watering advice',
+      hintEmpty:
+        'Tap the map or "My place". The coordinates are needed for the weather and watering advice',
+      remove: 'Remove the point',
+      denied: 'Location access is not granted. Mark the field on the map',
+      blocked: 'Location is turned off in the phone settings',
+      noPosition: 'Could not find your place. Mark the field on the map',
+      openSettings: 'Open settings',
       mapSet: 'Field map: the point is set',
       mapEmpty: 'Field map: the point is not set',
     },
