@@ -14,12 +14,17 @@ jest.mock('@maplibre/maplibre-react-native', () => {
       children,
       onPress,
       onRegionDidChange,
+      attributionPosition,
     }: {
+      attributionPosition?: unknown
       children: unknown
       onPress: (e: unknown) => void
       onRegionDidChange: (e: unknown) => void
     }) => (
-      <View testID="map" {...({ onTap: onPress, onZoom: onRegionDidChange } as object)}>
+      <View
+        testID="map"
+        {...({ onTap: onPress, onZoom: onRegionDidChange, attributionPosition } as object)}
+      >
         {children as never}
       </View>
     ),
@@ -77,6 +82,11 @@ describe('FieldPointMap', () => {
     await tap([76.9, 43.2])
     await map.rerender(view({ latitude: 43.2, longitude: 76.9 }))
     expect(mockFlyTo).not.toHaveBeenCalled()
+  })
+
+  it('keeps the attribution out of the bottom right corner of the "My place" button', async () => {
+    await render(view(null))
+    expect(screen.getByTestId('map').props.attributionPosition).toEqual({ top: 8, right: 8 })
   })
 
   it('reports the touch start and the end', async () => {

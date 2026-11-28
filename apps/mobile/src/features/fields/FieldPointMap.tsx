@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import { fromLngLat, type GeoPoint, MAP_STYLE, samePoint, toLngLat } from '@/lib/map'
-import { colors, radii, sizes } from '@/theme/tokens'
+import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
 const FIELD_ZOOM = 15
 const FLY_DURATION_MS = 600
@@ -59,6 +59,8 @@ export function FieldPointMap({ point, onPick, onTouchActive }: Props) {
         style={styles.map}
         mapStyle={MAP_STYLE}
         attribution
+        // the "My place" button sits in the bottom right corner, so the attribution goes to the top right
+        attributionPosition={{ top: spacing.sm, right: spacing.sm }}
         logo
         touchRotate={false}
         touchPitch={false}
