@@ -175,6 +175,21 @@ class DiseaseMapRepositoryTest {
         return counts(null, null).stream().filter(c -> code.equals(c.diseaseCode())).findFirst().orElseThrow();
     }
 
+    @Test
+    void aRegionWithACentreIsListedWithItsCodeAndPoint() {
+        String code = jdbc.queryForObject("SELECT code FROM regions WHERE id = ?", String.class, region);
+        assertThat(repository.regionCentres()).noneMatch(c -> c.id() == region);
+
+        jdbc.update("UPDATE regions SET latitude = 51.5, longitude = 70.25 WHERE id = ?", region);
+
+        assertThat(repository.regionCentres()).anySatisfy(c -> {
+            assertThat(c.id()).isEqualTo(region);
+            assertThat(c.code()).isEqualTo(code);
+            assertThat(c.latitude()).isEqualTo(51.5);
+            assertThat(c.longitude()).isEqualTo(70.25);
+        });
+    }
+
     private CaseCount all() {
         return counts(null, null).stream().filter(c -> c.diseaseCode() == null).findFirst().orElseThrow();
     }

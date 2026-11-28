@@ -47,7 +47,20 @@ public class DiseaseMapRepository {
             )
             """;
 
+    /** A region that has a centre point for the map; the names come from the catalog, not from here. */
+    public record RegionCentre(long id, String code, double latitude, double longitude) {
+    }
+
     private final JdbcTemplate jdbc;
+
+    /** Regions with a centre point, by id; a region without a centre is not on the map. */
+    public List<RegionCentre> regionCentres() {
+        return jdbc.query("""
+                SELECT id, code, latitude, longitude FROM regions
+                WHERE latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY id""",
+                (rs, i) -> new RegionCentre(rs.getLong("id"), rs.getString("code"), rs.getDouble("latitude"),
+                        rs.getDouble("longitude")));
+    }
 
     public DiseaseMapRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;

@@ -75,6 +75,16 @@ app:
     # object has a name of its own, so it never overwrites the new owner's. Not counted: the rate limiter and
     # the lookups, which run before the claim.
     claim-timeout: 90s
+  disease-map:
+    # Farmers (not diagnoses) per region and window; the same numbers for 7d and 30d (docs/api/disease-map.md)
+    min-cases: 3 # a cell with fewer farmers is hidden, so that 0 and 1-2 look the same
+    medium-cases: 5 # level medium, and the least count of an outbreak
+    high-cases: 10 # level high
+    outbreak-growth: 2.0 # an outbreak needs this many times the previous window
+    alerts:
+      enabled: true
+      cron: '0 15 * * * *' # Asia/Almaty, every hour
+      cooldown: 72h # the least time between two alerts for one region and disease
   meta:
     cache-ttl: 60s # how long GET /api/meta keeps the answer of the AI service
   rate-limit:
