@@ -476,7 +476,8 @@ export const en: Translation = {
     },
     noPoint: 'This field has no point on the map',
     noPointHint:
-      'The weather is shown for the point of the field. A point cannot be set yet: it comes with the map',
+      'The weather is shown for the point of the field. Mark the field on the map in its settings',
+    setPoint: 'Set the point',
     precipitation: '{{value}} mm',
     errors: {
       offline: 'No connection to the server. Check the internet',
