@@ -26,7 +26,7 @@ type Props = {
 }
 
 // The map of screen 18: a pin per shop (the selected one filled), the farmer's blue dot, the camera over the
-// search centre and a flight to the shop that gets selected. The only file that imports MapLibre.
+// search centre and a flight to the shop that gets selected. One of the map files (features/*/*Map.tsx) that import MapLibre (ADR 0013).
 export function ShopMap({
   center,
   radiusKm,
