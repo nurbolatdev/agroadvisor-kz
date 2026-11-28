@@ -91,6 +91,11 @@ describe('FieldPointMap', () => {
     expect(mockFlyTo).not.toHaveBeenCalled()
   })
 
+  it('exposes the map as one image for screen readers', async () => {
+    await render(view(null))
+    expect(screen.getByRole('image', { name: 'Карта поля: точка не отмечена' })).toBeTruthy()
+  })
+
   it('keeps the attribution out of the bottom right corner of the "My place" button', async () => {
     await render(view(null))
     expect(screen.getByTestId('map').props.attributionPosition).toEqual({ top: 8, right: 8 })
