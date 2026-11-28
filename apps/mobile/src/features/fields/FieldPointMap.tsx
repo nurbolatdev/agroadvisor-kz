@@ -52,7 +52,7 @@ export function FieldPointMap({ point, onPick, onTouchActive }: Props) {
       style={styles.frame}
       accessibilityLabel={t(point ? 'fields.point.mapSet' : 'fields.point.mapEmpty')}
       onTouchStart={() => onTouchActive(true)}
-      onTouchEnd={() => onTouchActive(false)}
+      onTouchEnd={(e) => onTouchActive(e.nativeEvent.touches.length > 0)}
       onTouchCancel={() => onTouchActive(false)}
     >
       <Map
