@@ -23,16 +23,25 @@ import {
   Screen,
 } from '@/components/ui'
 import { CROPS, isCrop } from '@/features/diagnosis/crops'
+import type { GeoPoint } from '@/lib/map'
 import { fieldsApi } from '@/services'
 import { colors, spacing } from '@/theme/tokens'
 
-import { areaToText, fieldProblemOf, formatArea, parseArea, type FieldProblem } from './helpers'
+import { FieldPointSection } from './FieldPointSection'
+import {
+  areaToText,
+  fieldProblemOf,
+  formatArea,
+  parseArea,
+  pointChange,
+  type FieldProblem,
+} from './helpers'
 
 const UNITS: AreaUnit[] = ['ha', 'sotka']
 
 // The new field (screen 07) and the field being edited (the same form with the field in it): the name, the
-// crop, the area in hectares or sotkas. The frame also has the soil type and the place on a map; the server
-// has no soil type, and the map needs a library the app does not have yet, so a field has no point for now.
+// crop, the area in hectares or sotkas, the point on a map. The frame also has the soil type; the server has
+// none, so it is not drawn. The district and the region of the point are set by the server, not sent.
 export function NewFieldScreen() {
   return <FieldForm />
 }
@@ -103,6 +112,9 @@ function FieldForm({ field }: { field?: Field }) {
   const [crop, setCrop] = useState<string | null>(field?.crop ?? null)
   const [areaText, setAreaText] = useState(field ? areaToText(field.area, i18n.language) : '')
   const [unit, setUnit] = useState<AreaUnit>(field?.areaUnit ?? 'ha')
+  const [point, setPoint] = useState<GeoPoint | null>(field?.location ?? null)
+  // a finger on the map: the form does not scroll then, or a swipe on the map would move the form
+  const [mapTouched, setMapTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   // set and read at once, not through a render: two quick presses send one request
   const working = useRef(false)
@@ -132,9 +144,21 @@ function FieldForm({ field }: { field?: Field }) {
     if (!start()) return
     try {
       if (field) {
-        await fieldsApi.update(field.id, { name: clean, crop, area, areaUnit: unit })
+        await fieldsApi.update(field.id, {
+          name: clean,
+          crop,
+          area,
+          areaUnit: unit,
+          ...pointChange(field.location, point),
+        })
       } else {
-        await fieldsApi.create({ name: clean, crop, area, areaUnit: unit })
+        await fieldsApi.create({
+          name: clean,
+          crop,
+          area,
+          areaUnit: unit,
+          ...(point ? { location: point } : {}),
+        })
       }
       router.back()
     } catch (error) {
@@ -178,7 +202,11 @@ function FieldForm({ field }: { field?: Field }) {
           backLabel={t('common.back')}
           onBack={() => router.back()}
         />
-        <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={styles.form}
+          keyboardShouldPersistTaps="handled"
+          scrollEnabled={!mapTouched}
+        >
           <Input
             label={t('fields.name')}
             value={name}
@@ -244,6 +272,8 @@ function FieldForm({ field }: { field?: Field }) {
               ))}
             </View>
           </View>
+
+          <FieldPointSection point={point} onChange={setPoint} onTouchActive={setMapTouched} />
 
           {problem && !['noName', 'noCrop', 'noArea'].includes(problem) ? (
             <AppText variant="small" color={colors.danger} accessibilityRole="alert">

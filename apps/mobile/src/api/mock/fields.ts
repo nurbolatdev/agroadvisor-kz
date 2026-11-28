@@ -3,6 +3,7 @@ import {
   FIELD_NAME_MAX,
   type CreateField,
   type Field,
+  type FieldPoint,
   type FieldsApi,
   type UpdateField,
 } from '../fields'
@@ -15,7 +16,7 @@ const HA_PER_SOTKA = 0.01
 const invalid = (field: string, message: string) =>
   new ApiError(400, 'validation_failed', 'Validation failed', [{ field, message }])
 
-// Works without the backend: the same checks, conversion to hectares and 404 as the field endpoints. The
+// Works without the backend: the same checks (including the point), conversion to hectares and 404 as the field endpoints. The
 // state lives in memory for the session. The region and the district stay empty: the server sets them
 // from the point, and the mock has no outlines.
 export function createMockFieldsApi({ delayMs = 400, now = Date.now }: Options = {}): FieldsApi {
@@ -47,6 +48,24 @@ export function createMockFieldsApi({ delayMs = 400, now = Date.now }: Options =
     }
   }
 
+  // like @DecimalMin/@DecimalMax and @Digits(fraction = 6) on the backend
+  const checkPoint = (point: FieldPoint) => {
+    const check = (name: 'latitude' | 'longitude', limit: number) => {
+      const value = point[name]
+      if (!Number.isFinite(value) || Math.abs(value) > limit) {
+        throw invalid(`location.${name}`, `must be between -${limit} and ${limit}`)
+      }
+      if (Math.round(value * 1e6) / 1e6 !== value) {
+        throw invalid(
+          `location.${name}`,
+          'numeric value out of bounds (<3 digits>.<6 digits> expected)',
+        )
+      }
+    }
+    check('latitude', 90)
+    check('longitude', 180)
+  }
+
   return {
     list: async () => {
       await wait()
@@ -61,6 +80,7 @@ export function createMockFieldsApi({ delayMs = 400, now = Date.now }: Options =
       const name = checkName(body.name)
       checkArea(body.area)
       if (!body.crop.trim()) throw invalid('crop', 'must not be blank')
+      if (body.location) checkPoint(body.location)
       count += 1
       const at = stamp()
       const created: Field = {
@@ -85,6 +105,7 @@ export function createMockFieldsApi({ delayMs = 400, now = Date.now }: Options =
       if ((body.area === undefined) !== (body.areaUnit === undefined)) {
         throw invalid('area', 'area and areaUnit are sent together')
       }
+      if (body.location) checkPoint(body.location)
       if (body.name !== undefined) field.name = checkName(body.name)
       if (body.crop !== undefined) {
         if (!body.crop.trim()) throw invalid('crop', 'must not be blank')

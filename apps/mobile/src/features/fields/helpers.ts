@@ -1,4 +1,15 @@
 import { ApiError, NetworkError } from '@/api/errors'
+import { samePoint, type GeoPoint } from '@/lib/map'
+
+// What a change of the point adds to the body of an update: nothing when it is the same point (6 digits), the
+// new point, or `null` when the point was taken off.
+export function pointChange(
+  before: GeoPoint | null | undefined,
+  after: GeoPoint | null,
+): { location?: GeoPoint | null } {
+  if (samePoint(before, after)) return {}
+  return { location: after }
+}
 
 // The area the backend takes: up to 7 digits and up to 2 after the point (@Digits(integer = 7, fraction = 2)).
 // More digits are a 400 there, so the form refuses them before the request.

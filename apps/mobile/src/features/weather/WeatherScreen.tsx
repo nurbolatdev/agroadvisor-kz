@@ -89,7 +89,12 @@ export function WeatherScreen() {
       ) : state.status === 'notFound' ? (
         <EmptyState title={t('fields.notFound')} />
       ) : state.status === 'noPoint' ? (
-        <EmptyState title={t('weather.noPoint')} message={t('weather.noPointHint')} />
+        <EmptyState
+          title={t('weather.noPoint')}
+          message={t('weather.noPointHint')}
+          actionLabel={t('weather.setPoint')}
+          onAction={() => router.push({ pathname: '/fields/[id]', params: { id: state.field.id } })}
+        />
       ) : (
         <ScrollView testID="weather-content" contentContainerStyle={styles.content}>
           <AppText variant="small" color={colors.textMuted} numberOfLines={1}>

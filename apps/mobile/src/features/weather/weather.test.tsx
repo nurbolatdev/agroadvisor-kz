@@ -10,11 +10,12 @@ import { WeatherScreen } from './WeatherScreen'
 const mockFields = { get: jest.fn() }
 const mockWeather = { get: jest.fn() }
 const mockBack = jest.fn()
+const mockPush = jest.fn()
 
 jest.mock('expo-router', () => {
   const { useEffect } = require('react')
   return {
-    useRouter: () => ({ back: mockBack }),
+    useRouter: () => ({ back: mockBack, push: mockPush }),
     useLocalSearchParams: () => ({ fieldId: 'f1' }),
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   }
@@ -52,6 +53,7 @@ beforeEach(() => {
   mockFields.get.mockReset().mockResolvedValue(field())
   mockWeather.get.mockReset().mockImplementation((point) => mock().get(point))
   mockBack.mockReset()
+  mockPush.mockReset()
 })
 
 describe('WeatherScreen', () => {
@@ -87,6 +89,17 @@ describe('WeatherScreen', () => {
 
     expect(await screen.findByText('This field has no point on the map')).toBeTruthy()
     expect(mockWeather.get).not.toHaveBeenCalled()
+  })
+
+  it('leads a field without a point to the field form', async () => {
+    mockFields.get.mockResolvedValue(field({ location: null }))
+
+    await render(<WeatherScreen />)
+
+    expect(screen.queryByText(/comes with the map/)).toBeNull()
+    fireEvent.press(await screen.findByText('Set the point'))
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/fields/[id]', params: { id: 'f1' } })
   })
 
   it('says the field is gone on 404', async () => {

@@ -61,7 +61,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "AgroAdvisor использует ваше местоположение, чтобы показать ближайшие агромагазины.",
+          "locationWhenInUsePermission": "AgroAdvisor использует ваше местоположение, чтобы показать ближайшие агромагазины и отметить ваше поле на карте.",
           "isAndroidBackgroundLocationEnabled": false,
           "isIosBackgroundLocationEnabled": false
         }

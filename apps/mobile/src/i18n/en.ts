@@ -333,6 +333,20 @@ export const en: Translation = {
   },
   // the fields of a farmer (screens 06, 07)
   fields: {
+    point: {
+      label: 'Location',
+      myPlace: 'My place',
+      hint: 'The coordinates are needed for the weather and watering advice',
+      hintEmpty:
+        'Tap the map or "My place". The coordinates are needed for the weather and watering advice',
+      remove: 'Remove the point',
+      denied: 'Location access is not granted. Mark the field on the map',
+      blocked: 'Location is turned off in the phone settings',
+      noPosition: 'Could not find your place. Mark the field on the map',
+      openSettings: 'Open settings',
+      mapSet: 'Field map: the point is set',
+      mapEmpty: 'Field map: the point is not set',
+    },
     title: 'My fields',
     newTitle: 'New field',
     editTitle: 'Field',
@@ -361,7 +375,7 @@ export const en: Translation = {
       noArea: 'Enter an area above zero, for example 2.5',
       offline: 'No connection to the server. The field was not saved',
       notFound: 'Field not found. It may have been deleted already',
-      invalid: 'The server did not accept the field. Check the name and the area',
+      invalid: 'The server did not accept the field. Check the name, the area and the point',
       rateLimited: 'Too many requests. Wait a minute',
       server: 'Could not save the field. Try again',
       limit: 'The limit is reached: you already have 100 fields. Delete one you do not need',
@@ -462,7 +476,8 @@ export const en: Translation = {
     },
     noPoint: 'This field has no point on the map',
     noPointHint:
-      'The weather is shown for the point of the field. A point cannot be set yet: it comes with the map',
+      'The weather is shown for the point of the field. Mark the field on the map in its settings',
+    setPoint: 'Set the point',
     precipitation: '{{value}} mm',
     errors: {
       offline: 'No connection to the server. Check the internet',

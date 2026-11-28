@@ -14,8 +14,8 @@ import { formatArea } from './helpers'
 import { useFields } from './useFields'
 
 // The fields of a farmer (screen 06): a card each with the crop, the area and the name; "+" adds one. The
-// frame also shows a map piece, a status chip (disease, check, watering) and the district: the server has
-// no such data for a field yet, so they are not drawn.
+// frame also shows a map piece, a status chip (disease, check, watering) and the district: a live map in
+// every card is heavy, and the server has no status and no district name for a field, so they are not drawn.
 export function FieldsScreen() {
   const { t, i18n } = useTranslation()
   const router = useRouter()

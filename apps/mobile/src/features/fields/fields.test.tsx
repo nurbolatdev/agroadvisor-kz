@@ -31,6 +31,8 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 )
+jest.mock('./FieldPointMap', () => ({ FieldPointMap: () => null }))
+jest.mock('@/lib/location/expoLocation')
 jest.mock('@/services', () => ({
   fieldsApi: {
     list: (...a: unknown[]) => mockApi.list(...a),
