@@ -24,7 +24,7 @@ type Props = {
 export function FieldPointMap({ point, onPick, onTouchActive }: Props) {
   const { t } = useTranslation()
   const camera = useRef<CameraRef>(null)
-  const zoom = useRef(OVERVIEW.zoom)
+  const zoom = useRef(point ? FIELD_ZOOM : OVERVIEW.zoom)
   // the point of the last tap, to tell a tap from a point that came from outside (the farmer's place)
   const tapped = useRef<GeoPoint | null>(null)
   const shown = useRef(point)

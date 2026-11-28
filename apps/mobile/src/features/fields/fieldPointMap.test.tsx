@@ -84,6 +84,13 @@ describe('FieldPointMap', () => {
     expect(mockFlyTo).not.toHaveBeenCalled()
   })
 
+  it('does not move the camera on a tap when editing a field that has a point', async () => {
+    const map = await render(view({ latitude: 43.2, longitude: 76.9 }))
+    await tap([77.0, 43.3])
+    await map.rerender(view({ latitude: 43.3, longitude: 77.0 }))
+    expect(mockFlyTo).not.toHaveBeenCalled()
+  })
+
   it('keeps the attribution out of the bottom right corner of the "My place" button', async () => {
     await render(view(null))
     expect(screen.getByTestId('map').props.attributionPosition).toEqual({ top: 8, right: 8 })
