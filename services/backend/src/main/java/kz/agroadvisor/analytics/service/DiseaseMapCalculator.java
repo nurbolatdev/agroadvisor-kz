@@ -1,0 +1,144 @@
+package kz.agroadvisor.analytics.service;
+
+import java.io.Serializable;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import kz.agroadvisor.analytics.config.DiseaseMapProperties;
+import kz.agroadvisor.analytics.repository.DiseaseMapRepository;
+import kz.agroadvisor.analytics.repository.DiseaseMapRepository.CaseCount;
+import kz.agroadvisor.analytics.repository.DiseaseMapRepository.RegionCentre;
+
+/**
+ * Builds the disease map from case counts. The result holds only numbers and codes, never names or a language, so
+ * that one result serves every language; the names are added after the cache by {@code DiseaseMapService}.
+ */
+@Service
+@EnableConfigurationProperties(DiseaseMapProperties.class)
+public class DiseaseMapCalculator {
+
+    /**
+     * What to compute. {@code to} is the end of the window, the start of an hour; it is part of the cache key, so a
+     * new hour is a new entry.
+     */
+    public record MapQuery(DiseaseMapPeriod period, String crop, String disease, Instant to) implements Serializable {
+
+        /** {@code period:crop:disease:toHour}, {@code *} for a filter that is not set; no language. */
+        public String cacheKey() {
+            return period.code() + ":" + (crop == null ? "*" : crop) + ":" + (disease == null ? "*" : disease)
+                    + ":" + to;
+        }
+    }
+
+    /**
+     * One region of the map. The numbers are {@code null} when fewer farmers than the privacy limit were counted.
+     *
+     * @param topDiseaseCode the disease with most farmers in the region, only when it reaches the privacy limit
+     */
+    public record RegionCell(long regionId, String code, double latitude, double longitude, DiseaseRisk.Level level,
+                             Integer cases, Integer confirmedCases, Double growth, boolean outbreak,
+                             String topDiseaseCode) implements Serializable {
+    }
+
+    /** A disease for the filter chips with the farmers counted over all regions. */
+    public record DiseaseTotal(String code, int cases) implements Serializable {
+    }
+
+    public record MapResult(Instant generatedAt, List<RegionCell> regions, List<DiseaseTotal> diseases)
+            implements Serializable {
+    }
+
+    private final DiseaseMapRepository repository;
+    private final DiseaseRisk risk;
+    private final DiseaseMapProperties properties;
+    private final Clock clock;
+
+    public DiseaseMapCalculator(DiseaseMapRepository repository, DiseaseMapProperties properties, Clock clock) {
+        this.repository = repository;
+        this.properties = properties;
+        this.risk = new DiseaseRisk(properties);
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public MapResult compute(MapQuery q) {
+        DiseaseMapWindow window = q.period().windowEndingAt(q.to());
+        Counts current = Counts.of(repository.counts(window.from(), window.to(), q.crop(), q.disease()));
+        Counts previous = Counts.of(repository.counts(window.previousFrom(), window.from(), q.crop(), q.disease()));
+
+        List<RegionCell> regions = new ArrayList<>();
+        for (RegionCentre centre : repository.regionCentres()) {
+            regions.add(cell(centre, current, previous));
+        }
+        return new MapResult(clock.instant(), regions, diseases(current));
+    }
+
+    private RegionCell cell(RegionCentre centre, Counts current, Counts previous) {
+        CaseCount all = current.all.get(centre.id());
+        if (all == null) {
+            return new RegionCell(centre.id(), centre.code(), centre.latitude(), centre.longitude(),
+                    DiseaseRisk.Level.NONE, null, null, null, false, null);
+        }
+        int before = previous.all.containsKey(centre.id()) ? previous.all.get(centre.id()).farmers() : 0;
+        DiseaseRisk.Cell cell = risk.assess(all.farmers(), all.confirmedFarmers(), before);
+        if (!cell.visible()) {
+            return new RegionCell(centre.id(), centre.code(), centre.latitude(), centre.longitude(),
+                    DiseaseRisk.Level.NONE, null, null, null, false, null);
+        }
+
+        boolean outbreak = false;
+        CaseCount top = null;
+        for (CaseCount d : current.byDisease.getOrDefault(centre.id(), List.of())) {
+            CaseCount was = previous.byDisease.getOrDefault(centre.id(), List.of()).stream()
+                    .filter(p -> p.diseaseCode().equals(d.diseaseCode())).findFirst().orElse(null);
+            if (risk.outbreak(d.farmers(), was == null ? 0 : was.farmers())) {
+                outbreak = true;
+            }
+            if (top == null || d.farmers() > top.farmers()) {
+                top = d;
+            }
+        }
+        String topCode = top != null && top.farmers() >= properties.minCases() ? top.diseaseCode() : null;
+        DiseaseRisk.Level level = outbreak ? DiseaseRisk.Level.HIGH : cell.level();
+        return new RegionCell(centre.id(), centre.code(), centre.latitude(), centre.longitude(), level, cell.cases(),
+                cell.confirmed(), cell.growth(), outbreak || cell.outbreak(), topCode);
+    }
+
+    private List<DiseaseTotal> diseases(Counts current) {
+        Map<String, Integer> totals = new HashMap<>();
+        current.byDisease.values().forEach(rows -> rows.forEach(r -> totals.merge(r.diseaseCode(), r.farmers(),
+                Integer::sum)));
+        return totals.entrySet().stream()
+                .filter(e -> e.getValue() >= properties.minCases())
+                .map(e -> new DiseaseTotal(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparingInt(DiseaseTotal::cases).reversed().thenComparing(DiseaseTotal::code))
+                .toList();
+    }
+
+    /** Count rows of one window by region: the all-diseases row and the per-disease rows (ordered by code). */
+    private record Counts(Map<Long, CaseCount> all, Map<Long, List<CaseCount>> byDisease) {
+
+        static Counts of(List<CaseCount> rows) {
+            Map<Long, CaseCount> all = new HashMap<>();
+            Map<Long, List<CaseCount>> byDisease = new HashMap<>();
+            for (CaseCount row : rows) {
+                if (row.diseaseCode() == null) {
+                    all.put(row.regionId(), row);
+                } else {
+                    byDisease.computeIfAbsent(row.regionId(), k -> new ArrayList<>()).add(row);
+                }
+            }
+            return new Counts(all, byDisease);
+        }
+    }
+}
