@@ -489,6 +489,16 @@ export const en: Translation = {
   },
   // the map of agro shops (screens 18, 18b)
   diseaseMap: {
+    title: 'Disease map',
+    unavailable: 'This section is not available',
+    errors: {
+      network: 'No connection to the server. Check your internet',
+      rateLimited: 'Too many requests. Wait a minute',
+      notFound: 'The alert is no longer available',
+      forbidden: 'This section is not available',
+      invalid: 'The request failed. Check the data',
+      server: 'The server did not answer. Try again',
+    },
     level: { high: 'high', medium: 'medium', low: 'low', none: 'not enough data' },
     // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
     region: {

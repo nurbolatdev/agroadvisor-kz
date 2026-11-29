@@ -493,6 +493,16 @@ export const ru = {
   },
   // the map of agro shops (screens 18, 18b)
   diseaseMap: {
+    title: 'Карта болезней',
+    unavailable: 'Раздел недоступен',
+    errors: {
+      network: 'Нет связи с сервером. Проверьте интернет',
+      rateLimited: 'Слишком много запросов. Подождите минуту',
+      notFound: 'Оповещение больше недоступно',
+      forbidden: 'Раздел недоступен',
+      invalid: 'Не удалось выполнить запрос. Проверьте данные',
+      server: 'Сервер не ответил. Попробуйте ещё раз',
+    },
     level: { high: 'высокий', medium: 'средний', low: 'низкий', none: 'мало данных' },
     // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
     region: {

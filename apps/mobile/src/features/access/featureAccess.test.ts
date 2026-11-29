@@ -12,6 +12,7 @@ describe('feature access', () => {
       weather: true,
       calculator: true,
       shops: true,
+      diseaseMap: false,
     })
   })
 
@@ -23,6 +24,7 @@ describe('feature access', () => {
       weather: false,
       calculator: false,
       shops: false,
+      diseaseMap: false,
     }
     expect(isFeatureEnabled('fields', flags)).toBe(false)
     expect(isFeatureEnabled('consultations', flags)).toBe(true)

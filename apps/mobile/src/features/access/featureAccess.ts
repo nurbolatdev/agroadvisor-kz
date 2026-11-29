@@ -1,7 +1,8 @@
 // Which parts of the app are switched on. Screens ask `isFeatureEnabled` instead of checking a role, so a
 // part can later be made paid or limited to some users by changing this one place (the plan for
 // monetization: access checks go through a feature-access layer, not through hard-coded roles).
-export type Feature = 'consultations' | 'community' | 'fields' | 'weather' | 'calculator' | 'shops'
+export type Feature =
+  'consultations' | 'community' | 'fields' | 'weather' | 'calculator' | 'shops' | 'diseaseMap'
 
 export type FeatureFlags = Record<Feature, boolean>
 
@@ -20,6 +21,9 @@ export const FEATURE_FLAGS: FeatureFlags = {
   calculator: true,
   // the map of agro shops (/shops, M17); the backend closes it by the same flag
   shops: true,
+  // the disease map and the outbreak alerts (/disease-map, M18); the backend closes it by the feature
+  // disease_map. Off until the screen is complete: no button leads there yet.
+  diseaseMap: false,
 }
 
 export function isFeatureEnabled(feature: Feature, flags: FeatureFlags = FEATURE_FLAGS): boolean {

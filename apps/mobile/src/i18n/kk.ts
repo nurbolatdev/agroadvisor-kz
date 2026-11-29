@@ -490,6 +490,16 @@ export const kk: Translation = {
   },
   // the map of agro shops (screens 18, 18b); the kk texts wait for the proofreading (#88)
   diseaseMap: {
+    title: 'Аурулар картасы',
+    unavailable: 'Бөлім қолжетімсіз',
+    errors: {
+      network: 'Сервермен байланыс жоқ. Интернетті тексеріңіз',
+      rateLimited: 'Сұраныс тым көп. Бір минут күте тұрыңыз',
+      notFound: 'Ескерту енді қолжетімсіз',
+      forbidden: 'Бөлім қолжетімсіз',
+      invalid: 'Сұранысты орындау мүмкін болмады. Деректерді тексеріңіз',
+      server: 'Сервер жауап бермеді. Қайталап көріңіз',
+    },
     level: { high: 'жоғары', medium: 'орташа', low: 'төмен', none: 'дерек аз' },
     // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
     region: {
