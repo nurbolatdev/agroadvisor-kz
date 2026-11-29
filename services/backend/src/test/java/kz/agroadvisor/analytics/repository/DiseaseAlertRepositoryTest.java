@@ -65,13 +65,15 @@ class DiseaseAlertRepositoryTest {
     }
 
     @Test
-    void existsSeesAnAlertYoungerThanTheBoundaryAndNotOlder() {
-        Alert alert = insert(region, BLIGHT);
+    void existsSeesAnAlertWhoseWindowEndedStrictlyAfterTheBoundary() {
+        insert(region, BLIGHT);
+        Instant end = START.plus(Duration.ofDays(7));
 
-        assertThat(repository.existsSince(region, BLIGHT, alert.createdAt().minusSeconds(60))).isTrue();
-        assertThat(repository.existsSince(region, BLIGHT, alert.createdAt().plusSeconds(60))).isFalse();
-        assertThat(repository.existsSince(region, EARLY, alert.createdAt().minusSeconds(60))).isFalse();
-        assertThat(repository.existsSince(otherRegion, BLIGHT, alert.createdAt().minusSeconds(60))).isFalse();
+        assertThat(repository.existsSince(region, BLIGHT, end.minusSeconds(1))).isTrue();
+        assertThat(repository.existsSince(region, BLIGHT, end)).isFalse();
+        assertThat(repository.existsSince(region, BLIGHT, end.plusSeconds(1))).isFalse();
+        assertThat(repository.existsSince(region, EARLY, end.minusSeconds(1))).isFalse();
+        assertThat(repository.existsSince(otherRegion, BLIGHT, end.minusSeconds(1))).isFalse();
     }
 
     @Test

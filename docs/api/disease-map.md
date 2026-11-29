@@ -157,8 +157,11 @@ Both answers carry `Cache-Control: no-store` (the list depends on the user) and 
 - The window is always the 7 days of the map, ending at the start of the hour of the run, and the previous window
   is the 7 days before it. A run at 10:15 counts the same numbers as the map `7d` of that hour. A diagnosis of the
   current hour is not counted yet.
-- **Cooldown:** a region and a disease get at most one alert in `cooldown` (72 hours). The cooldown is by creation
-  time of the last alert, so a lasting outbreak is announced again after 72 hours.
+- **Cooldown:** a region and a disease get at most one alert in `cooldown` (72 hours). The cooldown is counted by
+  windows: an alert repeats no earlier than 72 hours after the hour of its window, so a lasting outbreak is
+  announced again then. Alerts are made for every region with an outbreak, also for a region without a centre,
+  which is not on the map; the numbers of an alert equal the map `7d` of that hour (the run reads one
+  `REPEATABLE READ` snapshot, as the map).
 - **Schedule:** `app.disease-map.alerts.cron`, by default `0 15 * * * *` (every hour at :15), zone `Asia/Almaty`.
   The job is off in tests.
 - **One transaction per run** under the advisory lock of the database: a second instance that starts at the same
@@ -206,6 +209,7 @@ The application does not start when `min-cases` is below 1, the limits are not o
 | `disease_alerts.created` | counter | Alerts made by finished runs. |
 | `disease_alerts.notifications` | counter | Notifications written by finished runs. |
 | `disease_alerts.skipped_cooldown` | counter | Outbreaks found but skipped because of the cooldown. |
+| `disease_alerts.failed` | counter | Runs that threw and were rolled back. |
 
 The counters grow only when a run commits; a run that fails or that finds the lock taken changes nothing. Each
 finished run also writes one INFO line with the three numbers.

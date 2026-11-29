@@ -1,6 +1,9 @@
 package kz.agroadvisor.analytics.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 
 import java.sql.Timestamp;
 import java.time.Clock;
@@ -35,7 +38,8 @@ import kz.agroadvisor.notifications.service.NotificationService;
 
 /**
  * The job against the real database. It is built by hand (the scheduled one is off in tests) with its own meter
- * registry, and every test counts only its own region, so rows of other tests do not matter to the assertions.
+ * registry and runs at a fixed moment in the past, so it sees only the rows of its own test and creates no alerts
+ * for the regions of other tests; every test also reads its own region only.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -61,7 +65,9 @@ class DiseaseAlertJobTest {
 
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final List<UUID> users = new ArrayList<>();
-    private final Instant now = Instant.now();
+    // A moment long ago, in the middle of an hour: the run sees only the rows of this test, whatever other tests
+    // left in the shared database, and the hour boundary of the real clock does not matter
+    private final Instant now = Instant.parse("2002-06-10T10:20:30Z");
     private final Instant hour = now.truncatedTo(ChronoUnit.HOURS);
     private long region;
     private DiseaseAlertJob job;
@@ -142,8 +148,9 @@ class DiseaseAlertJobTest {
     }
 
     @Test
-    void theNextHourIsSkippedByTheCooldownAndALaterRunAfterItAlertsAgain() {
-        farmersWithDiagnoses(5, hour.minus(Duration.ofDays(1)));
+    void theCooldownIsExactlySeventyTwoHoursOfWindows() {
+        // The diagnoses stay inside the 7-day window of every run below
+        farmersWithDiagnoses(5, hour.minus(Duration.ofHours(1)));
 
         job.run(now);
         DiseaseAlertJob.Summary next = job.run(now.plus(Duration.ofHours(1)));
@@ -152,10 +159,31 @@ class DiseaseAlertJobTest {
         assertThat(alertIds()).hasSize(1);
         assertThat(meters.counter(DiseaseAlertJob.SKIPPED_COOLDOWN).count()).isEqualTo(1);
 
-        job.run(now.plus(Duration.ofHours(73)));
+        DiseaseAlertJob.Summary before = job.run(now.plus(Duration.ofHours(71)));
 
+        assertThat(before.created()).isZero();
+        assertThat(alertIds()).hasSize(1);
+
+        DiseaseAlertJob.Summary after = job.run(now.plus(Duration.ofHours(72)));
+
+        assertThat(after.created()).isEqualTo(1);
         assertThat(alertIds()).hasSize(2);
         assertThat(meters.counter(DiseaseAlertJob.CREATED).count()).isEqualTo(2);
+    }
+
+    @Test
+    void aFailedRunIsCountedAndLeavesNothingBehind() {
+        farmersWithDiagnoses(5, hour.minus(Duration.ofDays(1))).forEach(f -> field(f, "potato"));
+        NotificationService failing = mock(NotificationService.class);
+        doThrow(new IllegalStateException("boom")).when(failing).notify(any(), any(), any());
+        DiseaseAlertJob broken = new DiseaseAlertJob(counts, alerts, failing, access, tx, properties, meters,
+                Clock.fixed(now, ZoneOffset.UTC));
+
+        DiseaseAlertJob.Summary summary = broken.run(now);
+
+        assertThat(summary.ran()).isFalse();
+        assertThat(meters.counter(DiseaseAlertJob.FAILED).count()).isEqualTo(1);
+        assertThat(alertIds()).isEmpty();
     }
 
     @Test

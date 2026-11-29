@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import kz.agroadvisor.access.service.FeatureAccessService;
@@ -43,6 +44,7 @@ public class DiseaseAlertJob {
     public static final String CREATED = "disease_alerts.created";
     public static final String NOTIFICATIONS = "disease_alerts.notifications";
     public static final String SKIPPED_COOLDOWN = "disease_alerts.skipped_cooldown";
+    public static final String FAILED = "disease_alerts.failed";
 
     /** What one run did; {@code ran} is {@code false} when another instance held the lock. */
     public record Summary(boolean ran, int created, int notifications, int skippedCooldown) {
@@ -70,7 +72,9 @@ public class DiseaseAlertJob {
         this.alerts = alerts;
         this.notifications = notifications;
         this.access = access;
-        this.tx = tx;
+        // One snapshot for both week counts, as the map reads them
+        this.tx = new TransactionTemplate(tx.getTransactionManager(), tx);
+        this.tx.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         this.properties = properties;
         this.risk = new DiseaseRisk(properties);
         this.meters = meters;
@@ -89,6 +93,7 @@ public class DiseaseAlertJob {
             summary = tx.execute(status -> runLocked(now));
         } catch (RuntimeException e) {
             log.error("Disease alert run failed", e);
+            meters.counter(FAILED).increment();
             return Summary.NOT_RUN;
         }
         if (summary == null || !summary.ran()) {
@@ -113,7 +118,8 @@ public class DiseaseAlertJob {
                 previous.put(new Key(row.regionId(), row.diseaseCode()), row.farmers());
             }
         }
-        Instant cooldownStart = now.minus(properties.alerts().cooldown());
+        // Both ends come from the hour-aligned window, so the cooldown is exactly the configured length
+        Instant cooldownStart = window.to().minus(properties.alerts().cooldown());
         int created = 0;
         int sent = 0;
         int skipped = 0;

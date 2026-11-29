@@ -83,9 +83,15 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
   leaves at once; a failed run is rolled back whole and repeated an hour later. Rejected: the session lock
   `PostgresAdvisoryLock` (it belongs to the photo cleanup, holds its own connection and is more than a short
   transaction needs). The counters of the run grow only after the commit.
-- **Cooldown of 72 hours per region and disease** (`app.disease-map.alerts.cooldown`), checked against the creation
-  time of the last alert. It makes a repeated run harmless and keeps a lasting outbreak from sending a notice every
-  hour; after 72 hours a continuing outbreak is announced again.
+- **Cooldown of 72 hours per region and disease** (`app.disease-map.alerts.cooldown`), counted by windows: an alert
+  blocks the next one while its `window_end` is later than the end of the current window minus 72 hours. Both ends
+  are hour-aligned and come from the job, so the cooldown is exactly 72 hours and does not depend on how far the
+  clocks of the application and the database differ (the creation time would). It makes a repeated run harmless and
+  keeps a lasting outbreak from sending a notice every hour; an alert repeats no earlier than 72 hours after the
+  hour of its window.
+- **The run reads one snapshot:** the transaction is `REPEATABLE READ`, as the map, so both week counts come from the
+  same state. The numbers of an alert equal the map `7d` of that hour. An alert is made for any region with a
+  disease outbreak, including a region without a centre, which the map does not show.
 - **The alert is a table, not only notifications** (`V29` `disease_alerts`). Notifications are the recipient's feed,
   which they read and clear; the cooldown and the alert card need the alert itself. It stores the counts and the
   exact window the job saw (`window_start`, `window_end`, replacing the `period` of the ER model) and the previous
@@ -105,7 +111,8 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
 - **No push yet.** The feed row is created; the push sender only logs (`LoggingPushSender`), because the provider
   is a separate decision.
 - **Observability:** counters `disease_alerts.created`, `disease_alerts.notifications`,
-  `disease_alerts.skipped_cooldown` and one INFO line per finished run.
+  `disease_alerts.skipped_cooldown`, `disease_alerts.failed` (a run that threw and was rolled back) and one INFO line
+  per finished run.
 - **Debt:** with more than about 1000 recipients for one alert the notifications should be inserted in batches or
   through an outbox (as the community notifications); the feature check is one query per recipient.
 

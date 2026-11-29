@@ -73,12 +73,16 @@ public class DiseaseAlertRepository {
                 ALERT_JOB_LOCK));
     }
 
-    /** Whether the region already has an alert for the disease created at or after {@code since}. */
-    public boolean existsSince(long regionId, String diseaseCode, Instant since) {
+    /**
+     * Whether the region already has an alert for the disease whose window ended strictly after
+     * {@code windowEndAfter}. The cooldown is counted by windows, not by the clock of the database, so it does not
+     * depend on how far the clocks of the application and the database differ.
+     */
+    public boolean existsSince(long regionId, String diseaseCode, Instant windowEndAfter) {
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM disease_alerts
-                               WHERE region_id = ? AND disease_code = ? AND created_at >= ?)""", Boolean.class,
-                regionId, diseaseCode, Timestamp.from(since)));
+                               WHERE region_id = ? AND disease_code = ? AND window_end > ?)""", Boolean.class,
+                regionId, diseaseCode, Timestamp.from(windowEndAfter)));
     }
 
     public Alert insert(NewAlert alert) {

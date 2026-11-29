@@ -17,10 +17,10 @@ CREATE TABLE disease_alerts (
     CONSTRAINT disease_alerts_window_check CHECK (window_end > window_start)
 );
 
--- The cooldown check and the alerts of a region, newest first
-CREATE INDEX disease_alerts_region_disease_idx ON disease_alerts (region_id, disease_code, created_at DESC);
+-- The cooldown check (the latest window of a disease in a region) and the alerts of a region
+CREATE INDEX disease_alerts_region_disease_idx ON disease_alerts (region_id, disease_code, window_end DESC);
 
--- The cascade of a deleted crop or disease, and the join to the crop
+-- The cascade of a deleted disease
 CREATE INDEX disease_alerts_disease_idx ON disease_alerts (disease_code);
 
 ALTER TABLE notifications ADD COLUMN alert_id uuid REFERENCES disease_alerts (id) ON DELETE CASCADE;
