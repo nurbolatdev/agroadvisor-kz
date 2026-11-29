@@ -29,30 +29,35 @@ import org.springframework.transaction.annotation.Transactional;
 public class NotificationService {
 
     /** Ids a notification points to; build them with the factories. */
-    public record Refs(UUID consultationId, UUID messageId, UUID diagnosisId, UUID questionId, UUID answerId) {
+    public record Refs(UUID consultationId, UUID messageId, UUID diagnosisId, UUID questionId, UUID answerId,
+            UUID alertId) {
 
         public static Refs none() {
-            return new Refs(null, null, null, null, null);
+            return new Refs(null, null, null, null, null, null);
         }
 
         public static Refs consultation(UUID consultationId) {
-            return new Refs(consultationId, null, null, null, null);
+            return new Refs(consultationId, null, null, null, null, null);
         }
 
         public static Refs message(UUID consultationId, UUID messageId) {
-            return new Refs(consultationId, messageId, null, null, null);
+            return new Refs(consultationId, messageId, null, null, null, null);
         }
 
         public static Refs diagnosis(UUID diagnosisId) {
-            return new Refs(null, null, diagnosisId, null, null);
+            return new Refs(null, null, diagnosisId, null, null, null);
         }
 
         public static Refs question(UUID questionId) {
-            return new Refs(null, null, null, questionId, null);
+            return new Refs(null, null, null, questionId, null, null);
         }
 
         public static Refs answer(UUID questionId, UUID answerId) {
-            return new Refs(null, null, null, questionId, answerId);
+            return new Refs(null, null, null, questionId, answerId, null);
+        }
+
+        public static Refs alert(UUID alertId) {
+            return new Refs(null, null, null, null, null, alertId);
         }
     }
 
@@ -80,11 +85,11 @@ public class NotificationService {
         String collapseKey = checkAndKey(type, refs);
         Notification row = notifications.insertOrCollapse(recipientId, type,
                 new NotificationRepository.Refs(refs.consultationId(), refs.messageId(), refs.diagnosisId(),
-                        refs.questionId(), refs.answerId()),
+                        refs.questionId(), refs.answerId(), refs.alertId()),
                 collapseKey);
         events.publishEvent(new NotificationCreated(new PushMessage(row.id(), row.recipientId(),
                 row.type().code(), row.consultationId(), row.messageId(), row.diagnosisId(), row.questionId(),
-                row.answerId(), row.count())));
+                row.answerId(), row.alertId(), row.count())));
         return row;
     }
 
@@ -119,8 +124,9 @@ public class NotificationService {
         boolean diagnosis = refs.diagnosisId() != null;
         boolean question = refs.questionId() != null;
         boolean answer = refs.answerId() != null;
+        boolean alert = refs.alertId() != null;
         boolean noChat = !consultation && !message && !diagnosis;
-        boolean noCommunity = !question && !answer;
+        boolean noCommunity = !question && !answer && !alert;
         boolean fits = switch (type) {
             case CONSULTATION_REQUESTED, CONSULTATION_ACCEPTED, CONSULTATION_DECLINED, CONSULTATION_CLOSED ->
                     consultation && !message && !diagnosis && noCommunity;
@@ -128,8 +134,9 @@ public class NotificationService {
             case DIAGNOSIS_REVIEWED -> diagnosis && !consultation && !message && noCommunity;
             case VERIFICATION_APPROVED, VERIFICATION_REJECTED, VERIFICATION_DOCUMENTS_REQUESTED ->
                     noChat && noCommunity;
-            case COMMUNITY_ANSWER, COMMUNITY_ANSWER_ACCEPTED -> noChat && question && answer;
-            case COMMUNITY_QUESTION, COMMUNITY_INVITATION -> noChat && question && !answer;
+            case COMMUNITY_ANSWER, COMMUNITY_ANSWER_ACCEPTED -> noChat && question && answer && !alert;
+            case COMMUNITY_QUESTION, COMMUNITY_INVITATION -> noChat && question && !answer && !alert;
+            case DISEASE_OUTBREAK -> noChat && !question && !answer && alert;
         };
         if (!fits) {
             throw new IllegalArgumentException("References do not fit notification type " + type.code());

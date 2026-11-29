@@ -2555,6 +2555,11 @@ export interface components {
         NotificationResponse: {
             /**
              * Format: uuid
+             * @description The outbreak alert for disease_outbreak
+             */
+            alertId?: string | null;
+            /**
+             * Format: uuid
              * @description The answer for community_answer (the newest) and community_answer_accepted
              */
             answerId?: string | null;
@@ -2584,7 +2589,7 @@ export interface components {
             /** Format: date-time */
             readAt?: string | null;
             /** @enum {string} */
-            type: "consultation_requested" | "consultation_accepted" | "consultation_declined" | "consultation_closed" | "consultation_message" | "verification_approved" | "verification_rejected" | "verification_documents_requested" | "diagnosis_reviewed" | "community_answer" | "community_answer_accepted" | "community_question" | "community_invitation";
+            type: "consultation_requested" | "consultation_accepted" | "consultation_declined" | "consultation_closed" | "consultation_message" | "verification_approved" | "verification_rejected" | "verification_documents_requested" | "diagnosis_reviewed" | "community_answer" | "community_answer_accepted" | "community_question" | "community_invitation" | "disease_outbreak";
             /** Format: date-time */
             updatedAt: string;
         };

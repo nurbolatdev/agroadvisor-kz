@@ -646,6 +646,11 @@ export const en: Translation = {
         titleMany: 'You are invited to answer a question',
         body: 'An administrator asks you to help a farmer in the community',
       },
+      disease_outbreak: {
+        title: 'Disease outbreak in your region',
+        titleMany: 'Disease outbreak in your region',
+        body: 'Check your crops and open the disease map',
+      },
     },
   },
   // the requests of farmers to an agrochemist (screens 22b, 23a)

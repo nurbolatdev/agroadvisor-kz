@@ -2150,6 +2150,11 @@
       },
       "NotificationResponse" : {
         "properties" : {
+          "alertId" : {
+            "description" : "The outbreak alert for disease_outbreak",
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
           "answerId" : {
             "description" : "The answer for community_answer (the newest) and community_answer_accepted",
             "format" : "uuid",
@@ -2191,7 +2196,7 @@
             "type" : [ "string", "null" ]
           },
           "type" : {
-            "enum" : [ "consultation_requested", "consultation_accepted", "consultation_declined", "consultation_closed", "consultation_message", "verification_approved", "verification_rejected", "verification_documents_requested", "diagnosis_reviewed", "community_answer", "community_answer_accepted", "community_question", "community_invitation" ],
+            "enum" : [ "consultation_requested", "consultation_accepted", "consultation_declined", "consultation_closed", "consultation_message", "verification_approved", "verification_rejected", "verification_documents_requested", "diagnosis_reviewed", "community_answer", "community_answer_accepted", "community_question", "community_invitation", "disease_outbreak" ],
             "type" : "string"
           },
           "updatedAt" : {

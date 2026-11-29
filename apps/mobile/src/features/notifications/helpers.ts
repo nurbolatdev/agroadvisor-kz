@@ -1,5 +1,6 @@
 import {
   BadgeCheck,
+  Bug,
   ClipboardCheck,
   CircleCheck,
   CircleQuestionMark,
@@ -69,6 +70,7 @@ const LOOKS: Record<NotificationType, NotificationLook> = {
   },
   community_question: { icon: CircleQuestionMark, color: colors.info, background: colors.infoSoft },
   community_invitation: { icon: UserPlus, color: colors.info, background: colors.infoSoft },
+  disease_outbreak: { icon: Bug, color: colors.danger, background: colors.dangerSoft },
 }
 
 export function lookOf(type: NotificationType): NotificationLook {
@@ -121,5 +123,8 @@ export function targetOf(
       return questionId && isFeatureEnabled('community', flags)
         ? { kind: 'question', id: questionId }
         : { kind: 'none' }
+    case 'disease_outbreak':
+      // the disease map screen (M18) is not built yet
+      return { kind: 'none' }
   }
 }

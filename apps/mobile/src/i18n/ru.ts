@@ -650,6 +650,11 @@ export const ru = {
         titleMany: 'Вас приглашают ответить на вопрос',
         body: 'Администратор просит вас помочь фермеру в сообществе',
       },
+      disease_outbreak: {
+        title: 'Вспышка болезни в вашей области',
+        titleMany: 'Вспышка болезни в вашей области',
+        body: 'Проверьте посевы и откройте карту болезней',
+      },
     },
   },
   // the requests of farmers to an agrochemist (screens 22b, 23a)

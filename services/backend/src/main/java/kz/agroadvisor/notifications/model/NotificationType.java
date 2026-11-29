@@ -28,7 +28,9 @@ public enum NotificationType {
     /** A new question of a followed crop (to the subscribers). */
     COMMUNITY_QUESTION("community_question"),
     /** An administrator invited the agrochemist to answer a question (to the agrochemist). */
-    COMMUNITY_INVITATION("community_invitation");
+    COMMUNITY_INVITATION("community_invitation"),
+    /** A disease outbreak was detected in the region of the farmer (to the farmers concerned). */
+    DISEASE_OUTBREAK("disease_outbreak");
 
     private final String code;
 
