@@ -50,7 +50,9 @@ public class DiseaseMapController {
             Authentication authentication) {
         DiseaseMapView view = map.map(UUID.fromString(authentication.getName()), period, crop, disease,
                 CatalogLanguage.resolve(lang, acceptLanguage));
+        // The names depend on lang and on Accept-Language, so a client cache must tell them apart
         return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePrivate())
+                .header("Vary", "Accept-Language")
                 .body(view);
     }
 }

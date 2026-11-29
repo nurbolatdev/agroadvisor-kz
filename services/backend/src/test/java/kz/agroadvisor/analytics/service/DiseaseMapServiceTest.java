@@ -7,7 +7,6 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -137,7 +136,7 @@ class DiseaseMapServiceTest {
     }
 
     @Test
-    void aBadFilterIsRefusedBeforeTheLimiterAndTheCalculator() {
+    void aBadFilterIsRefusedButStillCountedByTheLimiterAndNeverReachesTheCalculator() {
         assertCode(() -> service.map(USER, "season", null, null, "ru"), "validation_failed");
         assertCode(() -> service.map(USER, "7d", "banana", null, "ru"), "unknown_crop");
         assertCode(() -> service.map(USER, "7d", null, "potato__healthy", "ru"), "unknown_disease");
@@ -145,7 +144,25 @@ class DiseaseMapServiceTest {
                 "disease_crop_mismatch");
 
         verifyNoInteractions(calculator);
-        verify(limiter, never()).check(anyString(), anyString(), anyInt(), any());
+        verify(limiter, org.mockito.Mockito.times(4)).check("disease-map", USER.toString(), 60,
+                Duration.ofMinutes(1));
+    }
+
+    @Test
+    void aCodeWithSpacesAroundItIsStillTheCode() {
+        service.map(USER, "7d", " potato ", null, "ru");
+
+        ArgumentCaptor<MapQuery> query = ArgumentCaptor.forClass(MapQuery.class);
+        verify(calculator).compute(query.capture());
+        assertThat(query.getValue().crop()).isEqualTo("potato");
+    }
+
+    @Test
+    void theErrorDoesNotRepeatTheInput() {
+        String junk = "x".repeat(5000);
+
+        assertThatThrownBy(() -> service.map(USER, "7d", junk, null, "ru")).isInstanceOfSatisfying(
+                ApiException.class, e -> assertThat(e.getMessage()).doesNotContain("xxx"));
     }
 
     @Test
@@ -153,6 +170,16 @@ class DiseaseMapServiceTest {
         service.map(USER, "7d", null, null, "ru");
 
         verify(limiter).check("disease-map", USER.toString(), 60, Duration.ofMinutes(1));
+    }
+
+    @Test
+    void anAskRefusedByTheLimitNeverReachesTheCalculator() {
+        org.mockito.Mockito.doThrow(new ApiException(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,
+                "rate_limited", "Too many requests")).when(limiter).check(anyString(), anyString(), anyInt(), any());
+
+        assertCode(() -> service.map(USER, "7d", null, null, "ru"), "rate_limited");
+
+        verifyNoInteractions(calculator);
     }
 
     private static void assertCode(Runnable call, String code) {

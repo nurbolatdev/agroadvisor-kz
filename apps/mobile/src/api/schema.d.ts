@@ -2320,11 +2320,62 @@ export interface components {
             symptoms?: unknown;
             treatments: components["schemas"]["TreatmentView"][];
         };
+        DiseaseMapDisease: {
+            /** Format: int32 */
+            cases: number;
+            code: string;
+            cropCode?: string | null;
+            name: string;
+        };
+        DiseaseMapNamedCode: {
+            code: string;
+            name: string;
+        };
+        DiseaseMapRegion: {
+            /**
+             * Format: int32
+             * @description Farmers with the disease in the window; null when fewer than minCases
+             */
+            cases?: number | null;
+            code: string;
+            /**
+             * Format: int32
+             * @description Of them, farmers whose diagnosis an expert confirmed or corrected; null while fewer than minCases farmers are confirmed
+             */
+            confirmedCases?: number | null;
+            /**
+             * Format: double
+             * @description Cases over the cases of the previous window of the same length; null while either is below minCases
+             */
+            growth?: number | null;
+            /**
+             * Format: double
+             * @description Centre of the region, degrees north
+             */
+            latitude: number;
+            /**
+             * @description Risk of the region; none also for a hidden region
+             * @enum {string}
+             */
+            level: "none" | "low" | "medium" | "high";
+            /**
+             * Format: double
+             * @description Centre of the region, degrees east
+             */
+            longitude: number;
+            name: string;
+            /** @description A disease spreads fast here: at least the medium number of cases and the growth limit against the previous window */
+            outbreak: boolean;
+            /** Format: int64 */
+            regionId: number;
+            /** @description The most common disease in the region; null when it is below minCases */
+            topDisease?: components["schemas"]["DiseaseMapNamedCode"];
+        };
         DiseaseMapView: {
             crop?: string | null;
             disease?: string | null;
-            /** @description Diseases with at least minCases farmers over all regions, most farmers first */
-            diseases: components["schemas"]["DiseaseView"][];
+            /** @description Diseases with at least minCases farmers in the shown regions, most farmers first */
+            diseases: components["schemas"]["DiseaseMapDisease"][];
             /**
              * Format: date-time
              * @description Start of the window, inclusive; the start of an hour, UTC
@@ -2348,7 +2399,7 @@ export interface components {
             /** @enum {string} */
             period: "7d" | "30d";
             /** @description Regions with a centre, sorted by name */
-            regions: components["schemas"]["RegionCellView"][];
+            regions: components["schemas"]["DiseaseMapRegion"][];
             /**
              * Format: date-time
              * @description End of the window, exclusive; the start of an hour, UTC
@@ -2364,13 +2415,6 @@ export interface components {
             name: string;
             /** @enum {string|null} */
             severity?: "low" | "medium" | "high" | null;
-        };
-        DiseaseView: {
-            /** Format: int32 */
-            cases: number;
-            code: string;
-            cropCode?: string | null;
-            name: string;
         };
         DocumentView: {
             /** @enum {string} */
@@ -2508,10 +2552,6 @@ export interface components {
             confirmedCode: string;
             confirmedName: string;
         };
-        NamedCode: {
-            code: string;
-            name: string;
-        };
         NotificationResponse: {
             /**
              * Format: uuid
@@ -2596,46 +2636,6 @@ export interface components {
         };
         RefreshRequest: {
             refreshToken: string;
-        };
-        RegionCellView: {
-            /**
-             * Format: int32
-             * @description Farmers with the disease in the window; null when fewer than minCases
-             */
-            cases?: number | null;
-            code: string;
-            /**
-             * Format: int32
-             * @description Of them, farmers whose diagnosis an expert confirmed or corrected
-             */
-            confirmedCases?: number | null;
-            /**
-             * Format: double
-             * @description Cases over the cases of the previous window of the same length; null while either is below minCases
-             */
-            growth?: number | null;
-            /**
-             * Format: double
-             * @description Centre of the region, degrees north
-             */
-            latitude: number;
-            /**
-             * @description Risk of the region; none also for a hidden region
-             * @enum {string}
-             */
-            level: "none" | "low" | "medium" | "high";
-            /**
-             * Format: double
-             * @description Centre of the region, degrees east
-             */
-            longitude: number;
-            name: string;
-            /** @description A disease spreads fast here: at least the medium number of cases and the growth limit against the previous window */
-            outbreak: boolean;
-            /** Format: int64 */
-            regionId: number;
-            /** @description The most common disease in the region; null when it is below minCases */
-            topDisease?: components["schemas"]["NamedCode"];
         };
         RegionView: {
             code: string;

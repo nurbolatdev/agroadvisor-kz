@@ -175,7 +175,8 @@ class DiseaseMapControllerTest {
 
     @Test
     void theAnswerMayBeKeptByTheClientForFiveMinutesButNotByProxies() throws Exception {
-        asFarmer().andExpect(header().string("Cache-Control", "max-age=300, private"));
+        asFarmer().andExpect(header().string("Cache-Control", "max-age=300, private"))
+                .andExpect(header().string("Vary", org.hamcrest.Matchers.containsString("Accept-Language")));
     }
 
     @Test

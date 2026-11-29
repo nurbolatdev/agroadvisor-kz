@@ -55,12 +55,14 @@ public class DiseaseMapService {
     }
 
     /** A code with its name in the language of the request. */
+    @Schema(name = "DiseaseMapNamedCode")
     public record NamedCode(
             @Schema(requiredMode = REQUIRED) String code,
             @Schema(requiredMode = REQUIRED) String name) {
     }
 
     /** One region of the map; the numbers are {@code null} while fewer farmers than {@code minCases} are counted. */
+    @Schema(name = "DiseaseMapRegion")
     public record RegionCellView(
             @Schema(requiredMode = REQUIRED) long regionId,
             @Schema(requiredMode = REQUIRED) String code,
@@ -71,7 +73,8 @@ public class DiseaseMapService {
             DiseaseRiskLevel level,
             @Schema(description = "Farmers with the disease in the window; null when fewer than minCases",
                     nullable = true) Integer cases,
-            @Schema(description = "Of them, farmers whose diagnosis an expert confirmed or corrected",
+            @Schema(description = "Of them, farmers whose diagnosis an expert confirmed or corrected; null while "
+                    + "fewer than minCases farmers are confirmed",
                     nullable = true) Integer confirmedCases,
             @Schema(description = "Cases over the cases of the previous window of the same length; null while "
                     + "either is below minCases", nullable = true) Double growth,
@@ -81,7 +84,8 @@ public class DiseaseMapService {
                     nullable = true) NamedCode topDisease) {
     }
 
-    /** A disease for the filter chips with the farmers counted over all regions. */
+    /** A disease for the filter chips with the farmers counted over the shown regions (hidden cells are not added). */
+    @Schema(name = "DiseaseMapDisease")
     public record DiseaseView(
             @Schema(requiredMode = REQUIRED) String code,
             @Schema(requiredMode = REQUIRED) String name,
@@ -104,7 +108,7 @@ public class DiseaseMapService {
             @Schema(nullable = true) String disease,
             @Schema(description = "Regions with a centre, sorted by name", requiredMode = REQUIRED)
             List<RegionCellView> regions,
-            @Schema(description = "Diseases with at least minCases farmers over all regions, most farmers first",
+            @Schema(description = "Diseases with at least minCases farmers in the shown regions, most farmers first",
                     requiredMode = REQUIRED) List<DiseaseView> diseases) {
     }
 
@@ -113,12 +117,13 @@ public class DiseaseMapService {
      * cached or not.
      */
     public DiseaseMapView map(UUID user, String period, String crop, String disease, String lang) {
+        // Every ask counts, even a bad one: garbage filters must not be a free way to load the catalog
+        limiter.check("disease-map", user.toString(), REQUESTS_PER_MINUTE, Duration.ofMinutes(1));
+
         DiseaseMapPeriod parsed = parse(period);
         String cropCode = blankToNull(crop);
         String diseaseCode = blankToNull(disease);
         Map<String, DiseaseSummary> diseases = checkFilters(cropCode, diseaseCode, lang);
-
-        limiter.check("disease-map", user.toString(), REQUESTS_PER_MINUTE, Duration.ofMinutes(1));
 
         DiseaseMapWindow window = parsed.window(clock.instant());
         MapResult result = calculator.compute(new MapQuery(parsed, cropCode, diseaseCode, window.to()));
@@ -136,7 +141,7 @@ public class DiseaseMapService {
 
     private Map<String, DiseaseSummary> checkFilters(String crop, String disease, String lang) {
         if (crop != null && catalog.crops(lang).stream().noneMatch(c -> c.code().equals(crop))) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, DiseaseMapErrors.UNKNOWN_CROP, "Unknown crop: " + crop);
+            throw new ApiException(HttpStatus.BAD_REQUEST, DiseaseMapErrors.UNKNOWN_CROP, "Unknown crop");
         }
         Map<String, DiseaseSummary> byCode = new HashMap<>();
         catalog.diseases(null, lang).forEach(d -> byCode.put(d.code(), d));
@@ -144,11 +149,11 @@ public class DiseaseMapService {
             DiseaseSummary found = byCode.get(disease);
             if (found == null) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, DiseaseMapErrors.UNKNOWN_DISEASE,
-                        "Unknown disease: " + disease);
+                        "Unknown disease");
             }
             if (crop != null && !crop.equals(found.cropCode())) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, DiseaseMapErrors.DISEASE_CROP_MISMATCH,
-                        "The disease " + disease + " is not a disease of " + crop);
+                        "The disease is not a disease of this crop");
             }
         }
         return byCode;
@@ -183,6 +188,6 @@ public class DiseaseMapService {
     }
 
     private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
+        return value == null || value.isBlank() ? null : value.strip();
     }
 }
