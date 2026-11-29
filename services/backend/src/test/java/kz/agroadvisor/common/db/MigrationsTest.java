@@ -33,7 +33,28 @@ class MigrationsTest {
                 "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank",
                 String.class);
         assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13",
-                "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27");
+                "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28");
+    }
+
+    @Test
+    void everySeededRegionHasACentreInsideKazakhstan() {
+        // Only the regions of V16: other tests insert and remove regions of their own in the shared database
+        String v16 = "('akmola','aktobe','almaty','east_kazakhstan','zhambyl','karaganda','kostanay','pavlodar',"
+                + "'north_kazakhstan','turkistan')";
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM regions WHERE code IN " + v16
+                + " AND latitude BETWEEN 40 AND 56 AND longitude BETWEEN 46 AND 88", Integer.class))
+                .isEqualTo(10);
+    }
+
+    @Test
+    void aRegionCentreNeedsBothCoordinatesOrNone() {
+        assertRejected(() -> jdbc.update(
+                "INSERT INTO regions (code, names, latitude) VALUES ('half_centre', '{\"ru\": \"-\", "
+                        + "\"kk\": \"-\", \"en\": \"-\"}', 50.0)"));
+        jdbc.update("INSERT INTO regions (code, names) VALUES ('no_centre', '{\"ru\": \"-\", \"kk\": \"-\", "
+                + "\"en\": \"-\"}')");
+        assertThat(jdbc.queryForObject("SELECT latitude IS NULL FROM regions WHERE code = 'no_centre'",
+                Boolean.class)).isTrue();
     }
 
     @Test

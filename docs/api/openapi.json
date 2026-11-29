@@ -1690,6 +1690,147 @@
         "required" : [ "disease", "treatments" ],
         "type" : "object"
       },
+      "DiseaseMapDisease" : {
+        "properties" : {
+          "cases" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "cropCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "cases", "code", "name" ],
+        "type" : "object"
+      },
+      "DiseaseMapNamedCode" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "name" ],
+        "type" : "object"
+      },
+      "DiseaseMapRegion" : {
+        "properties" : {
+          "cases" : {
+            "description" : "Farmers with the disease in the window; null when fewer than minCases",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "confirmedCases" : {
+            "description" : "Of them, farmers whose diagnosis an expert confirmed or corrected; null while fewer than minCases farmers are confirmed",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "growth" : {
+            "description" : "Cases over the cases of the previous window of the same length; null while either is below minCases",
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "latitude" : {
+            "description" : "Centre of the region, degrees north",
+            "format" : "double",
+            "type" : "number"
+          },
+          "level" : {
+            "description" : "Risk of the region; none also for a hidden region",
+            "enum" : [ "none", "low", "medium", "high" ],
+            "type" : "string"
+          },
+          "longitude" : {
+            "description" : "Centre of the region, degrees east",
+            "format" : "double",
+            "type" : "number"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "outbreak" : {
+            "description" : "A disease spreads fast here: at least the medium number of cases and the growth limit against the previous window",
+            "type" : "boolean"
+          },
+          "regionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "topDisease" : {
+            "$ref" : "#/components/schemas/DiseaseMapNamedCode",
+            "description" : "The most common disease in the region; null when it is below minCases",
+            "type" : "null"
+          }
+        },
+        "required" : [ "code", "latitude", "level", "longitude", "name", "outbreak", "regionId" ],
+        "type" : "object"
+      },
+      "DiseaseMapView" : {
+        "properties" : {
+          "crop" : {
+            "type" : [ "string", "null" ]
+          },
+          "disease" : {
+            "type" : [ "string", "null" ]
+          },
+          "diseases" : {
+            "description" : "Diseases with at least minCases farmers in the shown regions, most farmers first",
+            "items" : {
+              "$ref" : "#/components/schemas/DiseaseMapDisease"
+            },
+            "type" : "array"
+          },
+          "from" : {
+            "description" : "Start of the window, inclusive; the start of an hour, UTC",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "generatedAt" : {
+            "description" : "When the numbers were calculated; they are kept up to 15 minutes",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "level" : {
+            "description" : "Geography of the cells; only region for now",
+            "enum" : [ "region" ],
+            "type" : "string"
+          },
+          "minCases" : {
+            "description" : "Fewer farmers than this are hidden",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "period" : {
+            "enum" : [ "7d", "30d" ],
+            "type" : "string"
+          },
+          "regions" : {
+            "description" : "Regions with a centre, sorted by name",
+            "items" : {
+              "$ref" : "#/components/schemas/DiseaseMapRegion"
+            },
+            "type" : "array"
+          },
+          "to" : {
+            "description" : "End of the window, exclusive; the start of an hour, UTC",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "diseases", "from", "generatedAt", "level", "minCases", "period", "regions", "to" ],
+        "type" : "object"
+      },
       "DiseaseSummary" : {
         "properties" : {
           "code" : {
@@ -6207,6 +6348,64 @@
           }
         },
         "tags" : [ "diagnosis-controller" ]
+      }
+    },
+    "/api/disease-map" : {
+      "get" : {
+        "operationId" : "getDiseaseMap",
+        "parameters" : [ {
+          "description" : "Window length",
+          "in" : "query",
+          "name" : "period",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "7d", "30d" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Crop code; only diseases of this crop",
+          "in" : "query",
+          "name" : "crop",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Disease code; the map of this disease only",
+          "in" : "query",
+          "name" : "disease",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Accept-Language",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DiseaseMapView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "disease-map-controller" ]
       }
     },
     "/api/diseases" : {
