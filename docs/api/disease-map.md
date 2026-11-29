@@ -171,8 +171,9 @@ Both answers carry `Cache-Control: no-store` (the list depends on the user) and 
 - **Schedule:** `app.disease-map.alerts.cron`, by default `0 15 * * * *` (every hour at :15), zone `Asia/Almaty`.
   The job is off in tests.
 - **One transaction per run** under the advisory lock of the database: a second instance that starts at the same
-  time leaves at once, and a run that fails is rolled back as a whole and repeated an hour later (the cooldown makes
-  the repeat safe).
+  time leaves at once. The transaction of the run (the lock and the snapshot of the counts) is rolled back when the
+  run fails and the run is repeated an hour later; the alerts of the candidates that were committed before the failure
+  stay, and the cooldown and the repeat rule make the repetition safe.
 - **A failed candidate** (the alert of one region and disease with its notifications) is written in its own short
   transaction, committed whole or not at all: if it fails, it is logged with the region and the disease, counted in
   `disease_alerts.failed`, and the other candidates of the run are kept. Candidates committed before an error outside
@@ -225,12 +226,14 @@ The application does not start when `min-cases` is below 1, the limits are not o
 | `disease_alerts.skipped_cooldown` | counter | Outbreaks found but skipped: the cooldown, or the same outbreak as the latest alert. |
 | `disease_alerts.failed` | counter | Candidates (one region and disease) that failed and were rolled back, and runs that threw as a whole. |
 
-The counters grow only when a run commits; a run that fails or that finds the lock taken changes nothing. Each
+`created`, `notifications` and `skipped_cooldown` grow only after a run commits. `failed` grows by one for every
+failed candidate and by one when a run fails as a whole. A run that finds the lock taken changes nothing. Each
 finished run also writes one INFO line with the numbers.
 
 ### Not done yet
 
-- The notifications are written inside the transaction of the run, one by one. With more than about 1000 recipients
+- The notifications are written one by one inside the short transaction of the candidate (a second connection while
+  the run holds the lock). With more than about 1000 recipients
   for one alert this should move to batch inserts or an outbox (the same debt as the community notifications).
 - The feature check is one query per recipient; fine at the size of the project. Both go under the advisory lock
   (N+1), and the push, when it exists, goes after the commit synchronously in the scheduler thread.

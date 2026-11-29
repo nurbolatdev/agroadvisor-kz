@@ -80,7 +80,9 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
   after the commit of a diagnosis (the same calculation on every diagnosis, and two diagnoses at once make a
   duplicate).
 - **One transaction per run under a transaction advisory lock** (`pg_try_advisory_xact_lock`). A second instance
-  leaves at once; a failed run is rolled back whole and repeated an hour later. Rejected: the session lock
+  leaves at once; when a run fails, its transaction (the lock and the snapshot) is rolled back and the run is repeated
+  an hour later, while the alerts of the candidates committed before the failure stay (each candidate has its own
+  short transaction, see below). Rejected: the session lock
   `PostgresAdvisoryLock` (it belongs to the photo cleanup, holds its own connection and is more than a short
   transaction needs). The counters of the run grow only after the commit.
 - **Cooldown of 72 hours per region and disease** (`app.disease-map.alerts.cooldown`), counted by windows: an alert
@@ -129,7 +131,7 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
 - **No push yet.** The feed row is created; the push sender only logs (`LoggingPushSender`), because the provider
   is a separate decision.
 - **Observability:** counters `disease_alerts.created`, `disease_alerts.notifications`,
-  `disease_alerts.skipped_cooldown`, `disease_alerts.failed` (a run that threw and was rolled back) and one INFO line
+  `disease_alerts.skipped_cooldown`, `disease_alerts.failed` (a candidate or a whole run that failed) and one INFO line
   per finished run.
 - **Debt:** with more than about 1000 recipients for one alert the notifications should be inserted in batches or
   through an outbox (as the community notifications); the feature check is one query per recipient.
@@ -156,9 +158,18 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
   modules). M18 must treat it as `NamedCode | null | undefined`.
 - **Cost.** The expert decisions are aggregated over the whole `diagnosis_reviews` table for each of the two
   windows on a cache miss (the CTE in `DiseaseMapRepository`); limit them to the window when the table grows.
-- **Alert sending cost.** The notifications and the feature check go one recipient at a time inside the transaction
-  under the advisory lock (N+1), and the push goes after the commit synchronously in the scheduler thread. Above about
+- **Alert sending cost.** The notifications and the feature check go one recipient at a time inside the short transaction
+  of the candidate, while the run holds the advisory lock on a second connection (N+1), and the push goes after the commit synchronously in the scheduler thread. Above about
   1000 recipients use batch inserts or an outbox and an executor for the push.
+- **A second wave soon after an alert.** While the window of the last alert of a region and disease still overlaps
+  the current one (up to 7 days), a new alert needs `min-cases` more farmers than the last one; the cooldown of 72
+  hours governs only that case. A second wave of the same size inside a week is not announced again.
+- **A second disease on the same day.** A farmer gets at most one outbreak notification in 24 hours; the alert of
+  the second disease is created and shown in the list, but no notification is sent, and nothing counts the
+  suppressed ones. If a farmer deletes the notification, the limit is released.
+- **Counters after a failed commit.** The alerts of the candidates are committed on their own; if the transaction of
+  the run then fails, `failed` grows but `created` and `notifications` do not, though the rows exist. The run only
+  reads, so this is unlikely. A run needs two database connections at once.
 - **Retention.** Nothing deletes old `disease_alerts` or `notifications`; add a retention job when the tables grow.
 - **Two instances at the same moment.** The snapshot of `REPEATABLE READ` is taken by the first statement, which is
   `pg_try_advisory_xact_lock`; an instance that starts at the same instant as the lock holder commits can read a
