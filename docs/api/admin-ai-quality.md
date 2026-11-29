@@ -35,7 +35,7 @@ The same rule as the combined verdict of a diagnosis: only `confirmed` and `corr
 
 ## Not returned, because the backend has no source yet
 
-- the geography of diseases by district (outbreaks, growth): it comes with the disease map (B17);
+- the geography of diseases (outbreaks, growth): the counts by region now come from the disease map service ([disease-map.md](disease-map.md), B17), but farmers and agrochemists get them with small numbers hidden; the admin version without hiding is the next step on the same service, and districts have no data yet;
 - the dataset export (the list of labeled photos): not built; `confirmed_by` of the mock (agrochemist or community) has no source for the community;
 - the confidence threshold: the page keeps its own.
 
