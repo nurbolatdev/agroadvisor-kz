@@ -110,6 +110,114 @@ In the mode "all diseases", `outbreak` is true only when one disease of the regi
 
 Differences between the numbers of different requests can still hint at a small count (the map of a disease against the map of a crop, for example); the limit `minCases` is a defence against reading a number from one answer, not against a determined analyst. See ADR 0014.
 
+## Alerts
+
+Farmers near an outbreak get one notification. A background job finds the outbreaks, stores each as an alert and
+writes the notifications; the endpoints below show the stored alerts. Decisions and rejected options:
+[ADR 0014](../adr/0014-disease-map-and-outbreak-alerts.md).
+
+### Endpoints
+
+| Operation | Endpoint | Result |
+| --- | --- | --- |
+| `listMyDiseaseAlerts` | `GET /api/disease-map/alerts?lang=` | `200`, an array of alerts of the last 7 days in the regions that concern the user, newest first, at most 20. |
+| `getDiseaseAlert` | `GET /api/disease-map/alerts/{id}?lang=` | `200`, one alert (the target of the notification); 404 `alert_not_found` for an unknown id. |
+
+Access and rate limit are those of the map: role `FARMER` or `AGROCHEMIST`, the feature `disease_map`, 60 requests a
+minute per user (the same counter as the map, every request counts). 401 without a token, 403 for an admin or a
+missing feature, 429 `rate_limited`. `lang` is `ru`, `kk` or `en`, falls back to `Accept-Language`; it changes only
+the names.
+
+The regions that concern the user are the region of the profile and the regions of the user's fields. "The last
+7 days" starts at `from` of the 7-day window of the map (the start of the current hour minus 7 days), so the list
+and the map use the same rule. An alert holds numbers of the platform, not personal data, so `alerts/{id}` is open to
+any user with the role and the feature, not only to the recipients.
+
+Both answers carry `Cache-Control: no-store` (the list depends on the user) and `Vary: Accept-Language`.
+
+### Alert
+
+| Field | Meaning |
+| --- | --- |
+| `id` | The alert; the `alertId` of the notification. |
+| `regionId`, `regionName` | The region; the name is in the asked language. |
+| `diseaseCode`, `diseaseName`, `cropCode` | The disease and its crop. |
+| `cases` | Farmers with the disease in the window. An alert exists only at `medium-cases` or more. |
+| `confirmedCases` | Farmers whose diagnosis an expert confirmed or corrected; `null` while fewer than `minCases`. |
+| `growth` | `cases` over the cases of the previous window, one decimal; `null` while the previous window had fewer than `minCases` farmers. The previous number itself (`previousCases`) is stored but never returned. |
+| `windowStart`, `windowEnd` | The window `[windowStart, windowEnd)` the job counted, kept with the alert (it does not move). It is the 7-day window of the map: `windowEnd` is the start of the hour of the run. |
+| `createdAt` | When the alert was made. |
+
+### Outbreak rule and schedule
+
+- An outbreak is judged **per disease** and region, by the same rule as the map (`DiseaseRisk.outbreak`): at least
+  `medium-cases` (5) farmers in the window **and** at least `outbreak-growth` (2.0) times the previous window. A
+  previous window below `min-cases` counts as "small": a disease with 5 farmers and 0, 1 or 2 before is an
+  outbreak, with 3 before (6 needed) it is not. The sum over several diseases is never judged.
+- The window is always the 7 days of the map, ending at the start of the hour of the run, and the previous window
+  is the 7 days before it. A run at 10:15 counts the same numbers as the map `7d` of that hour. A diagnosis of the
+  current hour is not counted yet.
+- **Cooldown:** a region and a disease get at most one alert in `cooldown` (72 hours). The cooldown is by creation
+  time of the last alert, so a lasting outbreak is announced again after 72 hours.
+- **Schedule:** `app.disease-map.alerts.cron`, by default `0 15 * * * *` (every hour at :15), zone `Asia/Almaty`.
+  The job is off in tests.
+- **One transaction per run** under the advisory lock of the database: a second instance that starts at the same
+  time leaves at once, and a run that fails is rolled back as a whole and repeated an hour later (the cooldown makes
+  the repeat safe).
+
+### Who is notified
+
+A user is a recipient when all of this holds:
+
+- the role `farmer` (agrochemists are not warned) and the status `active`;
+- the user has a field of the crop of the disease in the region, **or** the region of the profile is the region and
+  the user follows the crop (a subscription of the community);
+- the user has the feature `disease_map` (checked per user by the feature access service).
+
+A user who matches both ways is notified once. The notification has the type `disease_outbreak` and the reference
+`alertId` ([notifications](notifications.md)); it is one per alert and never collapses.
+
+Only the feed row is created. No push provider is connected: the push sender (`LoggingPushSender`) logs that the
+push was skipped, so a device gets nothing until a provider exists. The client polls the feed.
+
+### Properties
+
+All are in `application.yml`, prefix `app.disease-map`.
+
+| Property | Default | Meaning |
+| --- | --- | --- |
+| `min-cases` | 3 | Privacy limit k: fewer farmers hide the numbers of a cell. |
+| `medium-cases` | 5 | Level `medium`, and the least count of an outbreak. |
+| `high-cases` | 10 | Level `high`. |
+| `outbreak-growth` | 2.0 | Times the previous window that makes an outbreak (above 1). |
+| `alerts.enabled` | `true` | Whether the hourly job runs (`false` in tests). |
+| `alerts.cron` | `0 15 * * * *` | Schedule of the job, zone `Asia/Almaty`. |
+| `alerts.cooldown` | `72h` | The least time between two alerts for one region and disease. |
+
+The application does not start when `min-cases` is below 1, the limits are not ordered
+`min-cases <= medium-cases <= high-cases`, `outbreak-growth` is not above 1, or `medium-cases` is below
+`outbreak-growth * (min-cases - 1)` (a hidden previous window could then pass as a smaller growth than asked).
+
+### Metrics
+
+| Meter | Type | Meaning |
+| --- | --- | --- |
+| `disease_map.compute` | timer | One calculation of the map numbers; only cache misses run it. |
+| `disease_alerts.created` | counter | Alerts made by finished runs. |
+| `disease_alerts.notifications` | counter | Notifications written by finished runs. |
+| `disease_alerts.skipped_cooldown` | counter | Outbreaks found but skipped because of the cooldown. |
+
+The counters grow only when a run commits; a run that fails or that finds the lock taken changes nothing. Each
+finished run also writes one INFO line with the three numbers.
+
+### Not done yet
+
+- The notifications are written inside the transaction of the run, one by one. With more than about 1000 recipients
+  for one alert this should move to batch inserts or an outbox (the same debt as the community notifications).
+- The feature check is one query per recipient; fine at the size of the project.
+- No push (see above).
+- Mobile screens of the map (M18) are not built; the notification opens nothing yet.
+
 ## Limits of the data
 
 - The region of a diagnosis is the region of the farmer's profile at the moment of the diagnosis. A farmer without

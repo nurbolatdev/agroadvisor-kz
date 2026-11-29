@@ -1,6 +1,6 @@
 # Database ER diagram
 
-PostgreSQL 16 + PostGIS. The schema is owned by Flyway migrations in [`services/backend/src/main/resources/db/migration`](../../services/backend/src/main/resources/db/migration); this page describes migrations `V1`–`V25`.
+PostgreSQL 16 + PostGIS. The schema is owned by Flyway migrations in [`services/backend/src/main/resources/db/migration`](../../services/backend/src/main/resources/db/migration); this page describes migrations `V1`–`V29`.
 
 Conventions:
 
@@ -48,6 +48,10 @@ erDiagram
     diagnoses |o--o{ notifications : "refers to"
     community_questions |o--o{ notifications : "refers to"
     community_answers |o--o{ notifications : "refers to"
+    disease_alerts |o--o{ notifications : "refers to"
+    regions ||--o{ disease_alerts : "outbreak in"
+    diseases ||--o{ disease_alerts : "outbreak of"
+    crops ||--o{ disease_alerts : "crop of the disease"
     users ||--o{ fields : owns
     crops ||--o{ fields : grows
     users ||--o{ calculations : saves
@@ -86,6 +90,8 @@ erDiagram
         bigint id PK
         varchar code UK
         jsonb names
+        numeric latitude "nullable, centre for the disease map"
+        numeric longitude "nullable, both or neither"
     }
     districts {
         bigint id PK
@@ -405,17 +411,31 @@ erDiagram
     notifications {
         uuid id PK
         uuid recipient_id FK
-        varchar type "13 types, see docs/api/notifications.md"
+        varchar type "14 types, see docs/api/notifications.md"
         uuid consultation_id FK "nullable, set by type"
         uuid message_id FK "nullable, set by type"
         uuid diagnosis_id FK "nullable, set by type"
         uuid question_id FK "nullable, set by type"
         uuid answer_id FK "nullable, set by type"
+        uuid alert_id FK "nullable, set by type (disease_outbreak)"
         varchar collapse_key "nullable, for unread rows"
         int event_count "greater than 0"
         timestamptz created_at
         timestamptz updated_at "orders the feed"
         timestamptz read_at "null while unread"
+    }
+
+    disease_alerts {
+        uuid id PK
+        bigint region_id FK
+        varchar disease_code FK
+        varchar crop_code FK
+        int cases "greater than 0"
+        int confirmed_cases "0 to cases"
+        int previous_cases "not returned by the API"
+        timestamptz window_start
+        timestamptz window_end "after window_start"
+        timestamptz created_at
     }
 ```
 
@@ -441,6 +461,8 @@ Seed data in migrations: roles `farmer`, `agrochemist`, `admin`; plan `FREE` wit
 - **Calculations (`V22`).** `calculations` holds the saved seasons of the farm economics calculator. The formulas run on the device, so the server stores what the farmer entered (`area_ha`, `yield_c_ha` in centners per hectare, `price_t` per tonne, `costs`) and what the app calculated from it (`results`) as sent; it never recalculates, so `results` must not be trusted for analytics. `costs` and `results` are jsonb objects of name to number; their keys belong to the app and change without a migration, the service checks only the number of entries (up to 30), simple keys, the range (±10^12) and at most 4 decimal places. As in `fields`, `area_unit` is only what the farmer typed. The ER model of the documentation planned `calculation (user_id, crop_id)`; the table is plural, uses `owner_id` and `crop_code` like `fields`, and has `area_unit`. A saved season is not edited: the app saves a new one and deletes the old. The API limits a farmer to 100 seasons (a service rule, checked under an advisory lock). The feature `calculator` exists since `V4`; the API needs the role `farmer` and that feature.
 - **Community (`V25`).** Seven tables with the prefix `community_`; the decisions are in [ADR 0012](../adr/0012-community-and-moderation.md). The status of a question is a generated column (`open` without `accepted_answer_id`, `solved` with it); hiding is the pair `hidden_at`, `hidden_by` on questions and answers (both set or both empty). The composite foreign key `(id, accepted_answer_id)` to `community_answers (question_id, id)` keeps the best answer inside its question, and `ON DELETE SET NULL (accepted_answer_id)` makes the question open again when that answer is deleted. `region_id` and `district_id` are copied from the author's profile when the question is created. Photos are under the key prefix `community/`, apart from `diagnoses/` and `consultations/`, so the cleanup of orphaned diagnosis photos never sees them. A vote is `-1` or `1`, one per user and answer. `community_complaints` is a moderation case: one open case per target (partial unique indexes on the question and on the answer), the status `new`, `in_progress`, `resolved` and the resolution (`resolved_at`, `resolved_by`, `action`) set together exactly when it is resolved; `community_reports` holds one report per user in a case. Everything is deleted with its users and questions (`ON DELETE CASCADE`) except `hidden_by` and `resolved_by`, which keep `NO ACTION` (audit trail: an admin who moderated is blocked, not deleted).
 - **Community invitations (`V27`).** `community_invitations` records that an admin invited a verified agrochemist to a question: one row per `(question_id, agrochemist_id)` (unique key), `invited_by` is the admin and keeps `NO ACTION` (audit trail), the question and the agrochemist are `ON DELETE CASCADE`; an index on `agrochemist_id` serves the cascade of a deleted user. The row is kept apart from `notifications` because the feed is the recipient's, who reads and clears it, while the admin's list of unanswered questions must still show who was invited. `V27` also adds the type `community_invitation` to `notifications_type_check` (13 types) and to `notifications_refs_match_type`, where it has the same references as `community_question`: only `question_id`.
+- **Region centres (`V28`).** `regions.latitude` and `regions.longitude` (`numeric(8,6)` and `numeric(9,6)`, ranges checked, both set or both empty) hold the point of a region for the disease map; they are nullable, and a region without a centre is not on the map. The migration fills the 10 regions of `V16` with their administrative centres, the same values as the shop map of the mobile app. The polygons of the regions are not in the database (a separate task, see [ADR 0014](../adr/0014-disease-map-and-outbreak-alerts.md)).
+- **Disease alerts (`V29`).** `disease_alerts` is an outbreak found by the hourly job of the disease map: the region, the disease and its crop, the number of farmers (`cases`, of them `confirmed_cases`), the farmers of the previous window (`previous_cases`, kept for the record and never returned by the API) and the exact 7-day window the job counted. The alert is kept apart from `notifications` because the feed is the recipient's, who reads and clears it, while the cooldown (one alert per region and disease in 72 hours, served by the index on `(region_id, disease_code, created_at DESC)`) and the alert card need the alert itself. A deleted disease takes its alerts (`ON DELETE CASCADE`); the region and the crop keep `NO ACTION`. `V29` also adds `notifications.alert_id` (`ON DELETE CASCADE`, partial index) and the type `disease_outbreak` (14 types) to `notifications_type_check` and `notifications_refs_match_type`: it has only `alert_id`, and every other type must have it empty. Rules: [docs/api/disease-map.md](../api/disease-map.md).
 - **`diseases.kind` (`V7`)** has `oomycete` for late blight (*Phytophthora*), which is neither a fungus nor a bacterium: the treatment and the advice differ.
 - **Feature access.** Code checks whether the user's plan includes a feature instead of checking roles, so paid plans can be added later as data. Today everyone is on `FREE` and nothing is limited; the per-minute diagnosis rate limit lives in Redis, not in the database.
 

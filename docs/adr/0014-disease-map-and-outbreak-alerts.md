@@ -1,9 +1,9 @@
 # ADR 0014: Disease map by region and outbreak alerts
 
-- Status: proposed by the backend developer on 29 Nov 2026; the schema (V28, later V29), the API contract and the
+- Status: proposed by the backend developer on 29 Nov 2026; the schema (V28 and V29), the API contract and the
   new dependencies of the module `analytics` are key decisions, so the lead decides in the review of the PR
 - Applies to: `services/backend` (`analytics`), later `apps/mobile` (M18) and `apps/admin-web`
-- This ADR covers the map (first PR). The alerts (second PR) add their own section when they are built.
+- The first part covers the map (first PR); the section "Outbreak alerts" below covers the alerts (second PR, `V29`).
 
 ## Context
 
@@ -70,6 +70,45 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
 - **Module:** everything stays in `analytics`, whose `package-info` already names the disease map. A new module
   `outbreaks` was rejected: counting and alerts would share the counting rule through a copy.
 
+## Outbreak alerts
+
+- **A background job, not the diagnosis.** `DiseaseAlertJob` runs every hour at :15 (`Asia/Almaty`), counts the
+  7-day window of the map (the same function, so its numbers equal the map `7d` of that hour) and judges every
+  disease of every region by the outbreak rule: at least 5 farmers and at least twice the previous window, a hidden
+  previous window counting as any small number. Rejected: sending in the transaction of a diagnosis (it slows the
+  answer to the farmer, and an outbreak depends on other people's diagnoses) and a `@TransactionalEventListener`
+  after the commit of a diagnosis (the same calculation on every diagnosis, and two diagnoses at once make a
+  duplicate).
+- **One transaction per run under a transaction advisory lock** (`pg_try_advisory_xact_lock`). A second instance
+  leaves at once; a failed run is rolled back whole and repeated an hour later. Rejected: the session lock
+  `PostgresAdvisoryLock` (it belongs to the photo cleanup, holds its own connection and is more than a short
+  transaction needs). The counters of the run grow only after the commit.
+- **Cooldown of 72 hours per region and disease** (`app.disease-map.alerts.cooldown`), checked against the creation
+  time of the last alert. It makes a repeated run harmless and keeps a lasting outbreak from sending a notice every
+  hour; after 72 hours a continuing outbreak is announced again.
+- **The alert is a table, not only notifications** (`V29` `disease_alerts`). Notifications are the recipient's feed,
+  which they read and clear; the cooldown and the alert card need the alert itself. It stores the counts and the
+  exact window the job saw (`window_start`, `window_end`, replacing the `period` of the ER model) and the previous
+  count, which the API never returns. `notifications.alert_id` points to it (`ON DELETE CASCADE`), and the type
+  `disease_outbreak` allows only `alert_id`.
+- **Recipients:** active farmers who have a field of the crop of the disease in the region, or the region of the
+  profile and a community subscription to that crop, and the feature `disease_map`. Agrochemists are not warned (the
+  card says "near your field"). Rejected: every farmer of the region (noise: a potato outbreak is not news for a
+  wheat farmer).
+- **The notification has the id of the alert only.** The client builds the text and loads the card from
+  `GET /api/disease-map/alerts/{id}`; the list `GET /api/disease-map/alerts` shows the alerts of the last 7 days in
+  the profile region and the regions of the user's fields. Both answers are `no-store`. The alert holds only
+  platform counts, so any user with the feature may open it; `growth` and `confirmedCases` follow the same hiding
+  as the map and there is no `previousCases`.
+- **Two migrations.** The centres of the regions (`V28`, the map PR) and the alerts (`V29`, the alerts PR) are
+  separate: different risk, separate review, separate PRs. One migration was rejected.
+- **No push yet.** The feed row is created; the push sender only logs (`LoggingPushSender`), because the provider
+  is a separate decision.
+- **Observability:** counters `disease_alerts.created`, `disease_alerts.notifications`,
+  `disease_alerts.skipped_cooldown` and one INFO line per finished run.
+- **Debt:** with more than about 1000 recipients for one alert the notifications should be inserted in batches or
+  through an outbox (as the community notifications); the feature check is one query per recipient.
+
 ## Consequences
 
 - The map is empty on a clean database: it takes 3 different farmers in one region to show anything. A demo script
@@ -82,8 +121,10 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
 
 - **Fake accounts.** A case is a distinct user whose profile region is the region. Three or four self-registered
   accounts with one diagnosis each can raise a region to `low`, and five with a small previous window to an
-  outbreak. Acceptable for a map for a few hundred users; the alerts of the second PR push notifications, so they
-  need a stronger rule first (an account older than N days, or an expert-confirmed diagnosis).
+  outbreak. Acceptable for a map for a few hundred users. The alerts do not strengthen this threshold: 3 to 5
+  self-registered accounts (with a field or a crop subscription in the region) can already cause a notification to
+  real farmers. The lead decides on a stronger rule (an account older than N days, or an expert-confirmed
+  diagnosis) before a real push provider is switched on.
 - **Who is a farmer.** The count takes any user with a diagnosis, including an agrochemist or a blocked account.
 - **Differences of answers** (see above) and the OpenAPI type of nullable references: `topDisease` is described as
   a reference with `type: null`, so the generated TypeScript has no `| null` (the same on four fields of other
@@ -94,4 +135,6 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
 ## Rejected, short
 
 Districts and `ST_Within` now; polygons in the database; counting diagnoses; counting community questions; a sliding
-window; the language in the cache key; a public map; a new module.
+window; the language in the cache key; a public map; a new module. For the alerts: sending in the diagnosis
+transaction; a listener after the commit of a diagnosis; the session advisory lock; notifying every farmer of the
+region; one migration for the centres and the alerts.
