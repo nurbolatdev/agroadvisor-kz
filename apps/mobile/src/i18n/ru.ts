@@ -492,6 +492,21 @@ export const ru = {
     },
   },
   // the map of agro shops (screens 18, 18b)
+  diseaseMap: {
+    level: { high: 'высокий', medium: 'средний', low: 'низкий', none: 'мало данных' },
+    // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
+    region: {
+      hidden: '{{name}}: мало данных',
+      visible_one: '{{name}}: {{level}} уровень, {{count}} фермер',
+      visible_few: '{{name}}: {{level}} уровень, {{count}} фермера',
+      visible_many: '{{name}}: {{level}} уровень, {{count}} фермеров',
+      visible_other: '{{name}}: {{level}} уровень, {{count}} фермера',
+      outbreak_one: '{{name}}: {{level}} уровень, {{count}} фермер, вспышка',
+      outbreak_few: '{{name}}: {{level}} уровень, {{count}} фермера, вспышка',
+      outbreak_many: '{{name}}: {{level}} уровень, {{count}} фермеров, вспышка',
+      outbreak_other: '{{name}}: {{level}} уровень, {{count}} фермера, вспышка',
+    },
+  },
   shops: {
     card: {
       navigate: 'Открыть в навигаторе',

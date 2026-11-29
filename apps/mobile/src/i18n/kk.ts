@@ -489,6 +489,21 @@ export const kk: Translation = {
     },
   },
   // the map of agro shops (screens 18, 18b); the kk texts wait for the proofreading (#88)
+  diseaseMap: {
+    level: { high: 'жоғары', medium: 'орташа', low: 'төмен', none: 'дерек аз' },
+    // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
+    region: {
+      hidden: '{{name}}: дерек аз',
+      visible_one: '{{name}}: деңгейі {{level}}, {{count}} фермер',
+      visible_few: '{{name}}: деңгейі {{level}}, {{count}} фермер',
+      visible_many: '{{name}}: деңгейі {{level}}, {{count}} фермер',
+      visible_other: '{{name}}: деңгейі {{level}}, {{count}} фермер',
+      outbreak_one: '{{name}}: деңгейі {{level}}, {{count}} фермер, індет ошағы',
+      outbreak_few: '{{name}}: деңгейі {{level}}, {{count}} фермер, індет ошағы',
+      outbreak_many: '{{name}}: деңгейі {{level}}, {{count}} фермер, індет ошағы',
+      outbreak_other: '{{name}}: деңгейі {{level}}, {{count}} фермер, індет ошағы',
+    },
+  },
   shops: {
     card: {
       navigate: 'Навигаторда ашу',
