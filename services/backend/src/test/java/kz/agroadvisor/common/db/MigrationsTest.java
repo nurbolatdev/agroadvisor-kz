@@ -38,11 +38,12 @@ class MigrationsTest {
 
     @Test
     void everySeededRegionHasACentreInsideKazakhstan() {
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM regions WHERE latitude IS NOT NULL "
-                + "AND latitude BETWEEN 40 AND 56 AND longitude BETWEEN 46 AND 88", Integer.class))
+        // Only the regions of V16: other tests insert and remove regions of their own in the shared database
+        String v16 = "('akmola','aktobe','almaty','east_kazakhstan','zhambyl','karaganda','kostanay','pavlodar',"
+                + "'north_kazakhstan','turkistan')";
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM regions WHERE code IN " + v16
+                + " AND latitude BETWEEN 40 AND 56 AND longitude BETWEEN 46 AND 88", Integer.class))
                 .isEqualTo(10);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM regions WHERE latitude IS NULL", Integer.class))
-                .isZero();
     }
 
     @Test
