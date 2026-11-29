@@ -243,9 +243,12 @@ finished run also writes one INFO line with the numbers.
   statement); a unique key or the lock before the snapshot closes it when a second instance appears.
 - Deleting a disease deletes its alerts and their notifications (`ON DELETE CASCADE`).
 - No push (see above).
-- The mobile app shows the map (screen 27): a marker per region, filters by crop, disease and period, and a
-  summary of the chosen region. An outbreak notification opens the map focused on its alert. The app keeps a
-  response for 5 minutes.
+
+## Clients
+
+The mobile app shows the map (screen 27): a marker per region, filters by disease and period (the crop filter of
+the API is not in the screen), and a summary of the chosen region. An outbreak notification opens the map focused
+on its alert. The app keeps a response for 5 minutes.
 
 ## Limits of the data
 
