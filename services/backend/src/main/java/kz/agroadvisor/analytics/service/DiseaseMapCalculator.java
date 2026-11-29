@@ -8,8 +8,12 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +30,10 @@ import kz.agroadvisor.analytics.repository.DiseaseMapRepository.RegionCentre;
 @Service
 @EnableConfigurationProperties(DiseaseMapProperties.class)
 public class DiseaseMapCalculator {
+
+    static final String CACHE = "disease-map";
+    /** Time of one calculation; its count is the number of cache misses. */
+    public static final String COMPUTE_TIMER = "disease_map.compute";
 
     /**
      * What to compute. {@code to} is the end of the window, the start of an hour; it is part of the cache key, so a
@@ -62,16 +70,30 @@ public class DiseaseMapCalculator {
     private final DiseaseRisk risk;
     private final DiseaseMapProperties properties;
     private final Clock clock;
+    private final Timer computeTimer;
 
-    public DiseaseMapCalculator(DiseaseMapRepository repository, DiseaseMapProperties properties, Clock clock) {
+    public DiseaseMapCalculator(DiseaseMapRepository repository, DiseaseMapProperties properties, Clock clock,
+                                MeterRegistry meters) {
         this.repository = repository;
         this.properties = properties;
         this.risk = new DiseaseRisk(properties);
         this.clock = clock;
+        this.computeTimer = meters.timer(COMPUTE_TIMER);
     }
 
+    /**
+     * The map for a window, cached in Redis for everyone: the key has the hour the window ends at and no
+     * language, so a new hour is a new entry and the three languages share one. {@code sync} lets parallel misses
+     * of one key compute once. Only misses run the body, so {@link #COMPUTE_TIMER} counts the calculations.
+     */
+    @Cacheable(cacheNames = CACHE, key = "#q.cacheKey()", sync = true)
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public MapResult compute(MapQuery q) {
+        Supplier<MapResult> calculation = () -> calculate(q);
+        return computeTimer.record(calculation);
+    }
+
+    private MapResult calculate(MapQuery q) {
         DiseaseMapWindow window = q.period().windowEndingAt(q.to());
         Counts current = Counts.of(repository.counts(window.from(), window.to(), q.crop(), q.disease()));
         Counts previous = Counts.of(repository.counts(window.previousFrom(), window.from(), q.crop(), q.disease()));

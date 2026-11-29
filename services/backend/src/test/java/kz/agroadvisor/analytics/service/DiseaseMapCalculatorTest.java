@@ -44,7 +44,7 @@ class DiseaseMapCalculatorTest {
                 new RegionCentre(2, "south", 43.2, 76.9)));
         when(repository.counts(any(), any(), any(), any())).thenReturn(List.of());
         calculator = new DiseaseMapCalculator(repository, DiseaseMapProperties.defaults(),
-                Clock.fixed(GENERATED, ZoneOffset.UTC));
+                Clock.fixed(GENERATED, ZoneOffset.UTC), new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
     }
 
     private MapResult compute() {
