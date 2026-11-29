@@ -1,0 +1,114 @@
+package kz.agroadvisor.analytics.repository;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
+/**
+ * Outbreak alerts of the disease map: written by the hourly job, read for the cooldown, the alert card and the
+ * alert list of a farmer. Region and disease names are read here by plain SQL: another module is reached through
+ * its service only, and a name is a column.
+ */
+@Repository
+public class DiseaseAlertRepository {
+
+    /**
+     * Arbitrary constant that identifies the alert job among the advisory locks of the database; it is not the
+     * id of the orphaned photo cleanup.
+     */
+    static final long ALERT_JOB_LOCK = 0x4147_5241_4C45_5254L;
+
+    /** An alert to store: the counts of the window that made the disease an outbreak in the region. */
+    public record NewAlert(long regionId, String diseaseCode, String cropCode, int cases, int confirmedCases,
+            int previousCases, Instant windowStart, Instant windowEnd) {
+    }
+
+    /** A stored alert: its id and the moment the cooldown counts from. */
+    public record Alert(UUID id, Instant createdAt) {
+    }
+
+    /** An alert with the names in the language asked for; a name falls back to the code. */
+    public record AlertRow(UUID id, long regionId, String regionName, String diseaseCode, String diseaseName,
+            String cropCode, int cases, int confirmedCases, int previousCases, Instant windowStart,
+            Instant windowEnd, Instant createdAt) {
+    }
+
+    private static final String SELECT = """
+            SELECT a.id, a.region_id, coalesce(r.names ->> ?, r.code) AS region_name, a.disease_code,
+                   coalesce(d.names ->> ?, d.code) AS disease_name, a.crop_code, a.cases, a.confirmed_cases,
+                   a.previous_cases, a.window_start, a.window_end, a.created_at
+            FROM disease_alerts a
+            JOIN regions r ON r.id = a.region_id
+            JOIN diseases d ON d.code = a.disease_code
+            """;
+
+    private static final RowMapper<AlertRow> ROW = (rs, i) -> new AlertRow(rs.getObject("id", UUID.class),
+            rs.getLong("region_id"), rs.getString("region_name"), rs.getString("disease_code"),
+            rs.getString("disease_name"), rs.getString("crop_code"), rs.getInt("cases"),
+            rs.getInt("confirmed_cases"), rs.getInt("previous_cases"),
+            rs.getTimestamp("window_start").toInstant(), rs.getTimestamp("window_end").toInstant(),
+            rs.getTimestamp("created_at").toInstant());
+
+    private final JdbcTemplate jdbc;
+
+    public DiseaseAlertRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /**
+     * Takes the alert job lock until the end of the current transaction; {@code false} when another transaction
+     * holds it. Called outside a transaction the lock is released at once, so call it inside one.
+     */
+    public boolean tryLock() {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT pg_try_advisory_xact_lock(?)", Boolean.class,
+                ALERT_JOB_LOCK));
+    }
+
+    /** Whether the region already has an alert for the disease created at or after {@code since}. */
+    public boolean existsSince(long regionId, String diseaseCode, Instant since) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM disease_alerts
+                               WHERE region_id = ? AND disease_code = ? AND created_at >= ?)""", Boolean.class,
+                regionId, diseaseCode, Timestamp.from(since)));
+    }
+
+    public Alert insert(NewAlert alert) {
+        return jdbc.queryForObject("""
+                INSERT INTO disease_alerts (region_id, disease_code, crop_code, cases, confirmed_cases,
+                                            previous_cases, window_start, window_end)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, created_at""",
+                (rs, i) -> new Alert(rs.getObject("id", UUID.class), rs.getTimestamp("created_at").toInstant()),
+                alert.regionId(), alert.diseaseCode(), alert.cropCode(), alert.cases(), alert.confirmedCases(),
+                alert.previousCases(), Timestamp.from(alert.windowStart()), Timestamp.from(alert.windowEnd()));
+    }
+
+    public Optional<AlertRow> find(UUID id, String lang) {
+        return jdbc.query(SELECT + "WHERE a.id = ?", ROW, lang, lang, id).stream().findFirst();
+    }
+
+    /** Alerts of the regions created at or after {@code since}, newest first. */
+    public List<AlertRow> recentFor(Collection<Long> regionIds, Instant since, String lang, int limit) {
+        if (regionIds.isEmpty()) {
+            return List.of();
+        }
+        String marks = String.join(", ", regionIds.stream().map(id -> "?").toList());
+        Object[] args = new Object[regionIds.size() + 4];
+        args[0] = lang;
+        args[1] = lang;
+        int n = 2;
+        for (Long id : regionIds) {
+            args[n++] = id;
+        }
+        args[n++] = Timestamp.from(since);
+        args[n] = limit;
+        return jdbc.query(SELECT + "WHERE a.region_id IN (" + marks + ") AND a.created_at >= ? "
+                + "ORDER BY a.created_at DESC, a.id LIMIT ?", ROW, args);
+    }
+}
