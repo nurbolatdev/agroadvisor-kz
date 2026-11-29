@@ -1196,6 +1196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/disease-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDiseaseMap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diseases": {
         parameters: {
             query?: never;
@@ -2304,6 +2320,41 @@ export interface components {
             symptoms?: unknown;
             treatments: components["schemas"]["TreatmentView"][];
         };
+        DiseaseMapView: {
+            crop?: string | null;
+            disease?: string | null;
+            /** @description Diseases with at least minCases farmers over all regions, most farmers first */
+            diseases: components["schemas"]["DiseaseView"][];
+            /**
+             * Format: date-time
+             * @description Start of the window, inclusive; the start of an hour, UTC
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description When the numbers were calculated; they are kept up to 15 minutes
+             */
+            generatedAt: string;
+            /**
+             * @description Geography of the cells; only region for now
+             * @enum {string}
+             */
+            level: "region";
+            /**
+             * Format: int32
+             * @description Fewer farmers than this are hidden
+             */
+            minCases: number;
+            /** @enum {string} */
+            period: "7d" | "30d";
+            /** @description Regions with a centre, sorted by name */
+            regions: components["schemas"]["RegionCellView"][];
+            /**
+             * Format: date-time
+             * @description End of the window, exclusive; the start of an hour, UTC
+             */
+            to: string;
+        };
         DiseaseSummary: {
             code: string;
             cropCode?: string | null;
@@ -2313,6 +2364,13 @@ export interface components {
             name: string;
             /** @enum {string|null} */
             severity?: "low" | "medium" | "high" | null;
+        };
+        DiseaseView: {
+            /** Format: int32 */
+            cases: number;
+            code: string;
+            cropCode?: string | null;
+            name: string;
         };
         DocumentView: {
             /** @enum {string} */
@@ -2450,6 +2508,10 @@ export interface components {
             confirmedCode: string;
             confirmedName: string;
         };
+        NamedCode: {
+            code: string;
+            name: string;
+        };
         NotificationResponse: {
             /**
              * Format: uuid
@@ -2534,6 +2596,46 @@ export interface components {
         };
         RefreshRequest: {
             refreshToken: string;
+        };
+        RegionCellView: {
+            /**
+             * Format: int32
+             * @description Farmers with the disease in the window; null when fewer than minCases
+             */
+            cases?: number | null;
+            code: string;
+            /**
+             * Format: int32
+             * @description Of them, farmers whose diagnosis an expert confirmed or corrected
+             */
+            confirmedCases?: number | null;
+            /**
+             * Format: double
+             * @description Cases over the cases of the previous window of the same length; null while either is below minCases
+             */
+            growth?: number | null;
+            /**
+             * Format: double
+             * @description Centre of the region, degrees north
+             */
+            latitude: number;
+            /**
+             * @description Risk of the region; none also for a hidden region
+             * @enum {string}
+             */
+            level: "none" | "low" | "medium" | "high";
+            /**
+             * Format: double
+             * @description Centre of the region, degrees east
+             */
+            longitude: number;
+            name: string;
+            /** @description A disease spreads fast here: at least the medium number of cases and the growth limit against the previous window */
+            outbreak: boolean;
+            /** Format: int64 */
+            regionId: number;
+            /** @description The most common disease in the region; null when it is below minCases */
+            topDisease?: components["schemas"]["NamedCode"];
         };
         RegionView: {
             code: string;
@@ -5132,6 +5234,36 @@ export interface operations {
                 content: {
                     "image/jpeg": string;
                     "image/png": string;
+                };
+            };
+        };
+    };
+    getDiseaseMap: {
+        parameters: {
+            query?: {
+                /** @description Window length */
+                period?: "7d" | "30d";
+                /** @description Crop code; only diseases of this crop */
+                crop?: string;
+                /** @description Disease code; the map of this disease only */
+                disease?: string;
+                lang?: string;
+            };
+            header?: {
+                "Accept-Language"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiseaseMapView"];
                 };
             };
         };
