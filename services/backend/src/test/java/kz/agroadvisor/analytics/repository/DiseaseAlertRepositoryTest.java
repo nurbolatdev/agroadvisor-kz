@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -203,7 +204,8 @@ class DiseaseAlertRepositoryTest {
         field(second, region, "potato");
 
         assertThat(repository.recipients(region, "potato")).containsExactlyInAnyOrder(both, second)
-                .isSortedAccordingTo(UUID::compareTo);
+                // PostgreSQL orders uuid by unsigned bytes, which is the order of the hex text; UUID.compareTo is signed
+                .isSortedAccordingTo(Comparator.comparing(UUID::toString));
     }
 
     @Test

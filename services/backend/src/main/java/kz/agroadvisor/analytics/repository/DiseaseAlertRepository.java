@@ -110,6 +110,12 @@ public class DiseaseAlertRepository {
                 ORDER BY u.id""", UUID.class, regionId, cropCode, regionId, cropCode);
     }
 
+    /** The crop a disease of the catalog belongs to. */
+    public Optional<String> cropOf(String diseaseCode) {
+        return jdbc.queryForList("SELECT crop_code FROM diseases WHERE code = ?", String.class, diseaseCode)
+                .stream().findFirst();
+    }
+
     /** Regions that concern the user: the profile region and the regions of the fields; none is {@code null}. */
     public Set<Long> regionsOf(UUID user) {
         return new HashSet<>(jdbc.queryForList("""
