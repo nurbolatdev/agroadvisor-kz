@@ -25,6 +25,8 @@ import { createMockUsersApi } from '@/api/mock/users'
 import { createUsersApi } from '@/api/users'
 import { createCalculationsApi } from '@/api/calculations'
 import { createMockCalculationsApi } from '@/api/mock/calculations'
+import { createDiseaseMapApi } from '@/api/diseaseMap'
+import { createMockDiseaseMapApi } from '@/api/mock/diseaseMap'
 import { createMockShopsApi } from '@/api/mock/shops'
 import { createMockWeatherApi } from '@/api/mock/weather'
 import { createShopsApi } from '@/api/shops'
@@ -144,6 +146,12 @@ export const weatherApi = API_MODE === 'mock' ? createMockWeatherApi() : createW
 
 // The agricultural shops around a farmer and their reports (screen 18, docs/adr/0011-shops-directory.md).
 export const shopsApi = API_MODE === 'mock' ? createMockShopsApi() : createShopsApi(apiClient)
+
+// The disease map and its outbreak alerts (screen 27, docs/api/disease-map.md).
+export const diseaseMapApi =
+  API_MODE === 'mock'
+    ? createMockDiseaseMapApi({ language: () => useSettings.getState().language })
+    : createDiseaseMapApi(apiClient)
 
 // The saved seasons of the farm calculator (screens 30, 31); the formulas run on the phone.
 export const calculationsApi =
