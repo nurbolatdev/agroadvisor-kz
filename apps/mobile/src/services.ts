@@ -25,12 +25,15 @@ import { createMockUsersApi } from '@/api/mock/users'
 import { createUsersApi } from '@/api/users'
 import { createCalculationsApi } from '@/api/calculations'
 import { createMockCalculationsApi } from '@/api/mock/calculations'
+import { createDiseaseMapApi } from '@/api/diseaseMap'
+import { createMockDiseaseMapApi, MOCK_ALERT_ID } from '@/api/mock/diseaseMap'
 import { createMockShopsApi } from '@/api/mock/shops'
 import { createMockWeatherApi } from '@/api/mock/weather'
 import { createShopsApi } from '@/api/shops'
 import { createWeatherApi } from '@/api/weather'
 import { createApplicationStore } from '@/features/agrochemist/application'
 import { shouldResetApplication } from '@/features/agrochemist/applicationLifecycle'
+import { createDiseaseMapCache } from '@/features/disease-map/cache'
 import { createDiseaseCatalog } from '@/features/diseases/catalog'
 import { createPendingQueue } from '@/features/diagnosis/pendingQueue'
 import { preparePhoto } from '@/features/diagnosis/photo'
@@ -145,6 +148,17 @@ export const weatherApi = API_MODE === 'mock' ? createMockWeatherApi() : createW
 // The agricultural shops around a farmer and their reports (screen 18, docs/adr/0011-shops-directory.md).
 export const shopsApi = API_MODE === 'mock' ? createMockShopsApi() : createShopsApi(apiClient)
 
+// The disease map and its outbreak alerts (screen 27, docs/api/disease-map.md).
+export const diseaseMapApi =
+  API_MODE === 'mock'
+    ? createMockDiseaseMapApi({ language: () => useSettings.getState().language })
+    : createDiseaseMapApi(apiClient)
+// The answer of the map is kept on the phone for five minutes, as long as the server allows.
+export const diseaseMapCache = createDiseaseMapCache(
+  diseaseMapApi,
+  () => useSettings.getState().language,
+)
+
 // The saved seasons of the farm calculator (screens 30, 31); the formulas run on the phone.
 export const calculationsApi =
   API_MODE === 'mock' ? createMockCalculationsApi() : createCalculationsApi(apiClient)
@@ -177,6 +191,18 @@ const mockNotifications =
             createdAt: '2026-11-15T09:00:00Z',
             updatedAt: '2026-11-15T09:00:00Z',
             readAt: '2026-11-15T10:00:00Z',
+          },
+          {
+            id: '00000000-0000-4000-c000-00000000a003',
+            type: 'disease_outbreak',
+            consultationId: null,
+            messageId: null,
+            diagnosisId: null,
+            alertId: MOCK_ALERT_ID,
+            count: 1,
+            createdAt: '2026-11-16T07:00:00Z',
+            updatedAt: '2026-11-16T07:00:00Z',
+            readAt: null,
           },
         ],
       })

@@ -10,6 +10,7 @@ const off: FeatureFlags = {
   weather: false,
   calculator: false,
   shops: false,
+  diseaseMap: false,
 }
 const on: FeatureFlags = {
   consultations: true,
@@ -18,6 +19,7 @@ const on: FeatureFlags = {
   weather: true,
   calculator: true,
   shops: false,
+  diseaseMap: false,
 }
 
 const low: ResultScreen = { kind: 'lowConfidence', candidates: [] }
@@ -105,6 +107,7 @@ describe('what to do next', () => {
             weather: true,
             calculator: true,
             shops: false,
+            diseaseMap: false,
           },
         }),
       ).toEqual([{ type: 'retake' }, { type: 'askAgronomist' }, { type: 'offlineHint' }])

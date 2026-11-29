@@ -90,6 +90,7 @@ export type NotificationTarget =
   | { kind: 'requests' }
   | { kind: 'documents' }
   | { kind: 'question'; id: string }
+  | { kind: 'alert'; id: string }
   | { kind: 'none' }
 
 export function targetOf(
@@ -97,7 +98,7 @@ export function targetOf(
   asAgrochemist: boolean,
   flags: FeatureFlags = FEATURE_FLAGS,
 ): NotificationTarget {
-  const { type, consultationId, diagnosisId, questionId } = notification
+  const { type, consultationId, diagnosisId, questionId, alertId } = notification
   switch (type) {
     case 'consultation_requested':
       // a request is answered on its own screen; a stale one leads to the chat that came out of it
@@ -124,7 +125,8 @@ export function targetOf(
         ? { kind: 'question', id: questionId }
         : { kind: 'none' }
     case 'disease_outbreak':
-      // the disease map screen (M18) is not built yet
-      return { kind: 'none' }
+      return alertId && isFeatureEnabled('diseaseMap', flags)
+        ? { kind: 'alert', id: alertId }
+        : { kind: 'none' }
   }
 }

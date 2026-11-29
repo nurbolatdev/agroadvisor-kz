@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import { allUploadProblems, problemKey } from '@/features/agrochemist/errors'
 import type { CommunityProblem } from '@/features/community/helpers'
+import { type DiseaseMapProblem, RISK_LEVELS } from '@/features/disease-map/helpers'
 import type { ReportReason } from '@/api/community'
 
 import { en } from './en'
@@ -115,6 +116,33 @@ describe('translation keys', () => {
       ...['tooMany', 'tooLarge'].map((e) => `community.ask.errors.photos.${e}`),
       ...['badPhoto', 'denied'].map((e) => `community.ask.photoProblems.${e}`),
       ...['minutes', 'hours', 'yesterday'].map((a) => `community.ago.${a}`),
+    ]
+    for (const lang of ['ru', 'kk', 'en'] as const) {
+      expect(families.filter((key) => !(key in flat[lang]))).toEqual([])
+    }
+  })
+
+  it('exist for every disease map level, problem, period and plural form built from a variable', () => {
+    const problems: DiseaseMapProblem[] = [
+      'network',
+      'rateLimited',
+      'forbidden',
+      'invalid',
+      'notFound',
+      'server',
+    ]
+    const forms = ['one', 'few', 'many', 'other']
+    const counters = [
+      'diseaseMap.banner.cases',
+      'diseaseMap.summary.farmers',
+      'diseaseMap.region.visible',
+      'diseaseMap.region.outbreak',
+    ]
+    const families = [
+      ...RISK_LEVELS.map((level) => `diseaseMap.level.${level}`),
+      ...problems.map((p) => `diseaseMap.errors.${p}`),
+      ...['7d', '30d'].map((p) => `diseaseMap.filters.period.${p}`),
+      ...counters.flatMap((key) => forms.map((form) => `${key}_${form}`)),
     ]
     for (const lang of ['ru', 'kk', 'en'] as const) {
       expect(families.filter((key) => !(key in flat[lang]))).toEqual([])

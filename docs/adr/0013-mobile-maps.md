@@ -1,7 +1,7 @@
 # ADR 0013: Mobile maps: MapLibre, OpenFreeMap, external navigators
 
 - Status: proposed, needs the lead's approval (new libraries and an external tile service)
-- Applies to: `apps/mobile` (M17, shop map; M12, field point map)
+- Applies to: `apps/mobile` (M17, shop map; M12, field point map; M18, disease map)
 
 ## Context
 
@@ -29,6 +29,9 @@ in use. Routing is not a goal of the app: navigators do it better.
   deep link fails, both through `Linking.openURL`. `canOpenURL` is not used, so the native config needs no
   `LSApplicationQueriesSchemes` or `<queries>`. The chosen navigator is remembered on the phone only after it
   opened successfully.
+- **Disease map (M18):** `DiseaseMap.tsx` draws a `GeoJSONSource` with a `circle` layer at the centre of each
+  region, until the boundaries asset (B17b) exists. The labels are `Marker` views, not a symbol layer, so the
+  font and accessibility follow the app. The status of this ADR does not change.
 - **Shops are loaded from the backend** (`/api/shops/nearby`, ADR 0011); the phone sends the point of the farmer
   and a radius, nothing else. A phone number is shown as text, with no call button.
 

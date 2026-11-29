@@ -60,6 +60,8 @@ export function NotificationsScreen() {
         return router.push('/documents')
       case 'question':
         return router.push({ pathname: '/question/[id]', params: { id: target.id } })
+      case 'alert':
+        return router.push({ pathname: '/disease-map', params: { alertId: target.id } })
       case 'none':
         return undefined
     }

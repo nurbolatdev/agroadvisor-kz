@@ -112,6 +112,7 @@ export const en: Translation = {
     fields: 'My fields',
     calculator: 'Calculator',
     shops: 'Agro shops nearby',
+    diseaseMap: 'Disease map',
     hero: {
       title: 'Photograph the plant',
       subtitle: 'We will find the disease in 10 seconds',
@@ -485,6 +486,63 @@ export const en: Translation = {
       rateLimited: 'Too many requests. Wait a minute',
       forbidden: 'The weather is for farmers only',
       server: 'The server did not answer. Try again',
+    },
+  },
+  // the disease map (screen 27)
+  diseaseMap: {
+    title: 'Disease map',
+    unavailable: 'This section is not available',
+    alertGone: 'The alert is no longer available',
+    alertFailed: 'The alert could not be loaded',
+    loading: 'Loading the map',
+    filters: {
+      all: 'All diseases',
+      period: { '7d': '7 days', '30d': '30 days' },
+      periodHint: 'Switches the period between 7 and 30 days',
+    },
+    errors: {
+      network: 'No connection to the server. Check your internet',
+      rateLimited: 'Too many requests. Wait a minute',
+      notFound: 'The alert is no longer available',
+      forbidden: 'This section is not available',
+      invalid: 'The request failed. Check the data',
+      server: 'The server did not answer. Try again',
+    },
+    level: { high: 'high', medium: 'medium', low: 'low', none: 'not enough data' },
+    // the banner over the legend: the cases are farmers with the disease in the week
+    banner: {
+      title: 'Outbreak near your field',
+      cases_one: '{{count}} case in a week',
+      cases_few: '{{count}} cases in a week',
+      cases_many: '{{count}} cases in a week',
+      cases_other: '{{count}} cases in a week',
+      growth: 'growth {{value}}',
+      hint: 'Shows this disease on the map for 7 days',
+    },
+    actions: { about: 'About the disease', prevention: 'Prevention' },
+    // the line of the chosen region over the legend
+    summary: {
+      farmers_one: '{{count}} farmer',
+      farmers_few: '{{count}} farmers',
+      farmers_many: '{{count}} farmers',
+      farmers_other: '{{count}} farmers',
+      confirmed: 'confirmed by an expert: {{count}}',
+      top: 'most often: {{name}}',
+      hidden: '{{name}}: shown once at least {{minCases}} farmers mark a disease',
+      allHidden:
+        'Too little data: a region shows once at least {{minCases}} farmers mark a disease',
+    },
+    // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
+    region: {
+      hidden: '{{name}}: not enough data',
+      visible_one: '{{name}}: {{level}} level, {{count}} farmer',
+      visible_few: '{{name}}: {{level}} level, {{count}} farmers',
+      visible_many: '{{name}}: {{level}} level, {{count}} farmers',
+      visible_other: '{{name}}: {{level}} level, {{count}} farmers',
+      outbreak_one: '{{name}}: {{level}} level, {{count}} farmer, outbreak',
+      outbreak_few: '{{name}}: {{level}} level, {{count}} farmers, outbreak',
+      outbreak_many: '{{name}}: {{level}} level, {{count}} farmers, outbreak',
+      outbreak_other: '{{name}}: {{level}} level, {{count}} farmers, outbreak',
     },
   },
   // the map of agro shops (screens 18, 18b)

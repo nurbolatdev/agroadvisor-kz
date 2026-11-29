@@ -7,14 +7,16 @@ import { AppText } from './AppText'
 type Props = {
   label: string
   selected?: boolean
+  hint?: string
   onPress: () => void
 }
 
 // Filter chip. 36 px tall as in the design, with hitSlop to keep the 48 px touch target.
-export function Chip({ label, selected = false, onPress }: Props) {
+export function Chip({ label, selected = false, hint, onPress }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityHint={hint}
       accessibilityState={{ selected }}
       hitSlop={spacing.sm}
       onPress={onPress}

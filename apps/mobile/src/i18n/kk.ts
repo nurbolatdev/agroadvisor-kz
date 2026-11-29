@@ -113,6 +113,7 @@ export const kk: Translation = {
     fields: 'Менің егістіктерім',
     calculator: 'Калькулятор',
     shops: 'Жақын агродүкендер',
+    diseaseMap: 'Аурулар картасы',
     hero: {
       title: 'Өсімдікті суретке түсіріңіз',
       subtitle: 'Ауруды 10 секундта анықтаймыз',
@@ -486,6 +487,62 @@ export const kk: Translation = {
       rateLimited: 'Сұраныс тым көп. Бір минут күтіңіз',
       forbidden: 'Ауа райы тек фермерге қолжетімді',
       server: 'Сервер жауап бермеді. Қайталап көріңіз',
+    },
+  },
+  // the disease map (screen 27); the kk texts wait for the proofreading (#88)
+  diseaseMap: {
+    title: 'Аурулар картасы',
+    unavailable: 'Бөлім қолжетімсіз',
+    alertGone: 'Ескерту енді қолжетімсіз',
+    alertFailed: 'Ескертуді жүктеу мүмкін болмады',
+    loading: 'Карта жүктелуде',
+    filters: {
+      all: 'Барлық аурулар',
+      period: { '7d': '7 күн', '30d': '30 күн' },
+      periodHint: 'Кезеңді 7 және 30 күн арасында ауыстырады',
+    },
+    errors: {
+      network: 'Сервермен байланыс жоқ. Интернетті тексеріңіз',
+      rateLimited: 'Сұраныс тым көп. Бір минут күте тұрыңыз',
+      notFound: 'Ескерту енді қолжетімсіз',
+      forbidden: 'Бөлім қолжетімсіз',
+      invalid: 'Сұранысты орындау мүмкін болмады. Деректерді тексеріңіз',
+      server: 'Сервер жауап бермеді. Қайталап көріңіз',
+    },
+    level: { high: 'жоғары', medium: 'орташа', low: 'төмен', none: 'дерек аз' },
+    // the banner over the legend: the cases are farmers with the disease in the week
+    banner: {
+      title: 'Егісіңіздің жанында індет ошағы',
+      cases_one: 'аптасына {{count}} жағдай',
+      cases_few: 'аптасына {{count}} жағдай',
+      cases_many: 'аптасына {{count}} жағдай',
+      cases_other: 'аптасына {{count}} жағдай',
+      growth: 'өсім {{value}}',
+      hint: 'Бұл ауруды картада 7 күн бойы көрсетеді',
+    },
+    actions: { about: 'Ауру туралы', prevention: 'Алдын алу' },
+    // the line of the chosen region over the legend
+    summary: {
+      farmers_one: '{{count}} фермер',
+      farmers_few: '{{count}} фермер',
+      farmers_many: '{{count}} фермер',
+      farmers_other: '{{count}} фермер',
+      confirmed: 'сарапшы растаған: {{count}}',
+      top: 'жиі кездесетіні: {{name}}',
+      hidden: '{{name}}: дерек аз, өңір кемінде {{minCases}} фермер болғанда көрсетіледі',
+      allHidden: 'Дерек аз: ауруды кемінде {{minCases}} фермер белгілегенде өңір көрсетіледі',
+    },
+    // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
+    region: {
+      hidden: '{{name}}: дерек аз',
+      visible_one: '{{name}}: деңгейі {{level}}, {{count}} фермер',
+      visible_few: '{{name}}: деңгейі {{level}}, {{count}} фермер',
+      visible_many: '{{name}}: деңгейі {{level}}, {{count}} фермер',
+      visible_other: '{{name}}: деңгейі {{level}}, {{count}} фермер',
+      outbreak_one: '{{name}}: деңгейі {{level}}, {{count}} фермер, індет ошағы',
+      outbreak_few: '{{name}}: деңгейі {{level}}, {{count}} фермер, індет ошағы',
+      outbreak_many: '{{name}}: деңгейі {{level}}, {{count}} фермер, індет ошағы',
+      outbreak_other: '{{name}}: деңгейі {{level}}, {{count}} фермер, індет ошағы',
     },
   },
   // the map of agro shops (screens 18, 18b); the kk texts wait for the proofreading (#88)

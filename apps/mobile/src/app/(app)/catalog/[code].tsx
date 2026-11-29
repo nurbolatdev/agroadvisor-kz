@@ -11,11 +11,15 @@ import { colors, spacing } from '@/theme/tokens'
 
 // The sections of the card that are texts; the reference sends each as one text or a list of texts.
 const SECTIONS = ['symptoms', 'conditions', 'prevention'] as const
+// The order when the card is opened for prevention (from the disease map): that section goes first.
+const PREVENTION_FIRST = ['prevention', 'symptoms', 'conditions'] as const
 
 // The card of one disease or pest from the reference: what it is, how it looks, when it comes, how to
 // prevent it, and the treatment. The farmer arrives here from the list of the reference.
 export default function CatalogDetailScreen() {
-  const { code } = useLocalSearchParams<{ code: string }>()
+  const { code, section: openSection } = useLocalSearchParams<{ code: string; section?: string }>()
+  // an unknown value is ignored
+  const sections = openSection === 'prevention' ? PREVENTION_FIRST : SECTIONS
   const { t } = useTranslation()
   const router = useRouter()
   const { state, reload } = useDiseaseDetail(code)
@@ -34,7 +38,7 @@ export default function CatalogDetailScreen() {
           {/* the same line as in the list, without the tap */}
           <CatalogLine item={state.detail.disease} expanded />
 
-          {SECTIONS.map((section) => {
+          {sections.map((section) => {
             const lines = shortSymptoms(state.detail[section], 20)
             return lines.length === 0 ? null : (
               <View key={section} style={styles.section}>

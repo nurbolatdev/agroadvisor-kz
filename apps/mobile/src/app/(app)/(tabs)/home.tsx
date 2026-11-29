@@ -106,6 +106,13 @@ function FarmerHome() {
             onPress={() => router.push('/shops')}
           />
         ) : null}
+        {isFeatureEnabled('diseaseMap') ? (
+          <Button
+            label={t('home.diseaseMap')}
+            variant="secondary"
+            onPress={() => router.push('/disease-map')}
+          />
+        ) : null}
       </View>
 
       {/* Only when there is something to show: with no diagnoses the home screen is the card alone */}

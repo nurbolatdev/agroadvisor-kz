@@ -6,10 +6,11 @@ import { initI18n } from '@/i18n'
 
 const mockDetail = jest.fn()
 const mockBack = jest.fn()
+let mockParams: { code: string; section?: string } = { code: 'potato__late_blight' }
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn(), back: mockBack }),
-  useLocalSearchParams: () => ({ code: 'potato__late_blight' }),
+  useLocalSearchParams: () => mockParams,
 }))
 jest.mock(
   'react-native-safe-area-context',
@@ -48,7 +49,38 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockParams = { code: 'potato__late_blight' }
   mockDetail.mockResolvedValue(DETAIL)
+})
+
+describe('catalog card section order', () => {
+  const WITH_PREVENTION: DiseaseDetail = { ...DETAIL, prevention: 'Rotate the crops' }
+
+  // the section headings in the order they appear on the screen
+  async function headings(): Promise<string[]> {
+    await render(<CatalogDetailScreen />)
+    await screen.findByText(LONG_NAME)
+    return screen
+      .getAllByText(/^(Symptoms|Conditions for growth|Prevention)$/)
+      .map((node) => String(node.props.children))
+  }
+
+  it('keeps the usual order without the parameter', async () => {
+    mockDetail.mockResolvedValue(WITH_PREVENTION)
+    expect(await headings()).toEqual(['Symptoms', 'Conditions for growth', 'Prevention'])
+  })
+
+  it('puts prevention before the symptoms for section=prevention', async () => {
+    mockParams = { code: 'potato__late_blight', section: 'prevention' }
+    mockDetail.mockResolvedValue(WITH_PREVENTION)
+    expect(await headings()).toEqual(['Prevention', 'Symptoms', 'Conditions for growth'])
+  })
+
+  it('ignores an unknown section value', async () => {
+    mockParams = { code: 'potato__late_blight', section: 'junk' }
+    mockDetail.mockResolvedValue(WITH_PREVENTION)
+    expect(await headings()).toEqual(['Symptoms', 'Conditions for growth', 'Prevention'])
+  })
 })
 
 describe('catalog card screen', () => {

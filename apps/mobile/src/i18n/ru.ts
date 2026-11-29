@@ -110,6 +110,7 @@ export const ru = {
     fields: 'Мои поля',
     calculator: 'Калькулятор',
     shops: 'Агромагазины рядом',
+    diseaseMap: 'Карта болезней',
     // the green card (screen 04)
     hero: {
       title: 'Сфотографируйте растение',
@@ -489,6 +490,63 @@ export const ru = {
       rateLimited: 'Слишком много запросов. Подождите минуту',
       forbidden: 'Погода доступна только фермеру',
       server: 'Сервер не ответил. Попробуйте ещё раз',
+    },
+  },
+  // the disease map (screen 27)
+  diseaseMap: {
+    title: 'Карта болезней',
+    unavailable: 'Раздел недоступен',
+    alertGone: 'Оповещение больше недоступно',
+    alertFailed: 'Не удалось загрузить оповещение',
+    loading: 'Загрузка карты',
+    filters: {
+      all: 'Все болезни',
+      period: { '7d': '7 дней', '30d': '30 дней' },
+      periodHint: 'Переключает период между 7 и 30 днями',
+    },
+    errors: {
+      network: 'Нет связи с сервером. Проверьте интернет',
+      rateLimited: 'Слишком много запросов. Подождите минуту',
+      notFound: 'Оповещение больше недоступно',
+      forbidden: 'Раздел недоступен',
+      invalid: 'Не удалось выполнить запрос. Проверьте данные',
+      server: 'Сервер не ответил. Попробуйте ещё раз',
+    },
+    level: { high: 'высокий', medium: 'средний', low: 'низкий', none: 'мало данных' },
+    // the banner over the legend: the cases are farmers with the disease in the week
+    banner: {
+      title: 'Вспышка рядом с вашим полем',
+      cases_one: '{{count}} случай за неделю',
+      cases_few: '{{count}} случая за неделю',
+      cases_many: '{{count}} случаев за неделю',
+      cases_other: '{{count}} случая за неделю',
+      growth: 'рост {{value}}',
+      hint: 'Показывает эту болезнь на карте за 7 дней',
+    },
+    actions: { about: 'О болезни', prevention: 'Профилактика' },
+    // the line of the chosen region over the legend
+    summary: {
+      farmers_one: '{{count}} фермер',
+      farmers_few: '{{count}} фермера',
+      farmers_many: '{{count}} фермеров',
+      farmers_other: '{{count}} фермера',
+      confirmed: 'подтверждено экспертом: {{count}}',
+      top: 'чаще всего: {{name}}',
+      hidden: '{{name}}: мало данных, область показывается от {{minCases}} фермеров',
+      allHidden:
+        'Мало данных: область показывается, когда болезнь отметили от {{minCases}} фермеров',
+    },
+    // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
+    region: {
+      hidden: '{{name}}: мало данных',
+      visible_one: '{{name}}: {{level}} уровень, {{count}} фермер',
+      visible_few: '{{name}}: {{level}} уровень, {{count}} фермера',
+      visible_many: '{{name}}: {{level}} уровень, {{count}} фермеров',
+      visible_other: '{{name}}: {{level}} уровень, {{count}} фермера',
+      outbreak_one: '{{name}}: {{level}} уровень, {{count}} фермер, вспышка',
+      outbreak_few: '{{name}}: {{level}} уровень, {{count}} фермера, вспышка',
+      outbreak_many: '{{name}}: {{level}} уровень, {{count}} фермеров, вспышка',
+      outbreak_other: '{{name}}: {{level}} уровень, {{count}} фермера, вспышка',
     },
   },
   // the map of agro shops (screens 18, 18b)
