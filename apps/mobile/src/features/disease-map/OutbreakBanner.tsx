@@ -18,14 +18,20 @@ export function OutbreakBanner({ alert, onPress }: Props) {
   const line = [
     alert.diseaseName,
     alert.regionName,
-    t('diseaseMap.banner.cases', { count: alert.cases }),
+    // a hidden count (0) is not printed as "0 cases"
+    alert.cases > 0 ? t('diseaseMap.banner.cases', { count: alert.cases }) : null,
     growth ? t('diseaseMap.banner.growth', { value: growth }) : null,
   ]
     .filter(Boolean)
     .join(' · ')
 
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.banner}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={t('diseaseMap.banner.hint')}
+      onPress={onPress}
+      style={styles.banner}
+    >
       <Bell size={sizes.iconMd} color={colors.danger} />
       <View style={styles.text}>
         <AppText variant="body" color={colors.danger} style={styles.title}>

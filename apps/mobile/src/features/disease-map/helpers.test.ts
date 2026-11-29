@@ -5,7 +5,9 @@ import { colors } from '@/theme/tokens'
 import {
   buttonsDisease,
   chipOrder,
+  circlePaint,
   diseaseMapProblemOf,
+  FULL_CASES,
   growthLabel,
   pickAlert,
   RISK_COLORS,
@@ -82,6 +84,13 @@ describe('growthLabel', () => {
     expect(growthLabel(null, 'ru')).toBeNull()
     expect(growthLabel(undefined, 'en')).toBeNull()
   })
+
+  it('has no label for a growth that is not a positive number', () => {
+    expect(growthLabel(Number.NaN, 'en')).toBeNull()
+    expect(growthLabel(Number.POSITIVE_INFINITY, 'en')).toBeNull()
+    expect(growthLabel(0, 'en')).toBeNull()
+    expect(growthLabel(-1, 'en')).toBeNull()
+  })
 })
 
 describe('toFeatureCollection', () => {
@@ -109,6 +118,65 @@ describe('RISK_COLORS', () => {
     expect(RISK_COLORS.high).toBe(colors.danger)
     expect(RISK_COLORS.low).toBe(colors.warning)
     expect(RISK_COLORS.medium).toBe(colors.riskMedium)
+    expect(RISK_COLORS.none).toBe(colors.textMuted)
+  })
+
+  it('has the four colours of the legend', () => {
+    expect(RISK_COLORS).toEqual({
+      high: '#B0412A',
+      medium: '#F0A03C',
+      low: '#E3A82B',
+      none: '#46564B',
+    })
+  })
+})
+
+describe('circlePaint', () => {
+  const match = [
+    'match',
+    ['get', 'level'],
+    'high',
+    '#B0412A',
+    'medium',
+    '#F0A03C',
+    'low',
+    '#E3A82B',
+    '#46564B',
+  ]
+
+  it('colours the circle and its outline by level', () => {
+    const paint = circlePaint(null)
+    expect(paint['circle-color']).toEqual(match)
+    expect(paint['circle-stroke-color']).toEqual(match)
+    expect(paint['circle-opacity']).toBe(0.35)
+  })
+
+  it('grows the radius with the farmers from the half of the token diameters', () => {
+    expect(FULL_CASES).toBe(20)
+    expect(circlePaint(null)['circle-radius']).toEqual([
+      'interpolate',
+      ['linear'],
+      ['get', 'cases'],
+      0,
+      7,
+      20,
+      18,
+    ])
+  })
+
+  it('thickens the outline of the chosen region only', () => {
+    expect(circlePaint(5)['circle-stroke-width']).toEqual([
+      'case',
+      ['==', ['get', 'regionId'], 5],
+      4,
+      2,
+    ])
+    expect(circlePaint(null)['circle-stroke-width']).toEqual([
+      'case',
+      ['==', ['get', 'regionId'], -1],
+      4,
+      2,
+    ])
   })
 })
 

@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react-native'
+import { act, renderHook, waitFor } from '@testing-library/react-native'
 
 import type { DiseaseAlert } from '@/api/diseaseMap'
 import { ApiError, NetworkError } from '@/api/errors'
@@ -50,13 +50,34 @@ describe('useOutbreakAlert', () => {
     expect(result.current.opened).toBeNull()
   })
 
-  it('does not flag other errors of the opened alert', async () => {
+  it('reports a missing alert on 400 too', async () => {
+    mockAlerts.mockResolvedValue([])
+    mockAlert.mockRejectedValue(new ApiError(400, 'bad_request', 'bad id'))
+    const { result } = await renderHook(() => useOutbreakAlert('not-a-uuid'))
+    await waitFor(() => expect(result.current.openedMissing).toBe(true))
+    expect(result.current.openedFailed).toBe(false)
+  })
+
+  it('reports a failed read of the opened alert apart from a missing one', async () => {
     mockAlerts.mockResolvedValue([])
     mockAlert.mockRejectedValue(new NetworkError())
     const { result } = await renderHook(() => useOutbreakAlert('x'))
-    await waitFor(() => expect(mockAlert).toHaveBeenCalled())
-    await waitFor(() => expect(result.current.opened).toBeNull())
+    await waitFor(() => expect(result.current.openedFailed).toBe(true))
+    expect(result.current.opened).toBeNull()
     expect(result.current.openedMissing).toBe(false)
+  })
+
+  it('reads the list and the alert again on retry', async () => {
+    mockAlerts.mockResolvedValue([])
+    mockAlert.mockRejectedValueOnce(new ApiError(503, 'unavailable', 'down'))
+    mockAlert.mockResolvedValue(alertOf('x'))
+    const { result } = await renderHook(() => useOutbreakAlert('x'))
+    await waitFor(() => expect(result.current.openedFailed).toBe(true))
+    await act(async () => result.current.retry())
+    await waitFor(() => expect(result.current.opened?.id).toBe('x'))
+    expect(result.current.openedFailed).toBe(false)
+    expect(mockAlerts).toHaveBeenCalledTimes(2)
+    expect(mockAlert).toHaveBeenCalledTimes(2)
   })
 
   it('gives an empty list when the alerts fail', async () => {

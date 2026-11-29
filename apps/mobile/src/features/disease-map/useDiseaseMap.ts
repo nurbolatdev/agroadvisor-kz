@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { DiseaseMap, DiseaseMapPeriod } from '@/api/diseaseMap'
 import { diseaseMapCache } from '@/services'
@@ -26,7 +27,15 @@ export function useDiseaseMap({ period, disease }: Filters): {
   const [answer, setAnswer] = useState<Answer>({ map: null, key: null, problem: null })
   const [nonce, setNonce] = useState(0)
   const forceNext = useRef(false)
-  const key = `${period}|${disease ?? ''}|${nonce}`
+  const { i18n } = useTranslation()
+  const key = `${period}|${disease ?? ''}|${i18n.language}|${nonce}`
+
+  // a new read starts: the answer of an earlier read of the same key (B -> C -> B) is not this read's
+  const [seen, setSeen] = useState(key)
+  if (seen !== key) {
+    setSeen(key)
+    setAnswer((a) => ({ ...a, key: null, problem: null }))
+  }
 
   useEffect(() => {
     let current = true

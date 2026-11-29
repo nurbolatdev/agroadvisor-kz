@@ -115,6 +115,26 @@ describe('useDiseaseMap', () => {
     )
   })
 
+  it('does not show an old failure when the filter comes back while it is read again', async () => {
+    const first = mapOf(null)
+    const again = deferred<DiseaseMap>()
+    mockGet
+      .mockResolvedValueOnce(first)
+      .mockRejectedValueOnce(new NetworkError())
+      .mockReturnValueOnce(new Promise<DiseaseMap>(() => undefined))
+      .mockReturnValueOnce(again.promise)
+    const { result, rerender } = await renderHook<ReturnType<typeof useDiseaseMap>, Props>(
+      (p) => useDiseaseMap(p),
+      { initialProps: { period: '7d', disease: null } },
+    )
+    await waitFor(() => expect(result.current.state.status).toBe('ready'))
+    await rerender({ period: '30d', disease: null })
+    await waitFor(() => expect(result.current.state).toMatchObject({ failed: 'network' }))
+    await rerender({ period: '7d', disease: 'wheat__septoria' })
+    await rerender({ period: '30d', disease: null })
+    expect(result.current.state).toMatchObject({ status: 'ready', refreshing: true, failed: null })
+  })
+
   it('skips the kept answer on reload', async () => {
     mockGet.mockResolvedValue(mapOf(null))
     const { result } = await renderHook(() => useDiseaseMap({ period: '7d', disease: null }))

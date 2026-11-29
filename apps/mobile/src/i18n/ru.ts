@@ -497,6 +497,8 @@ export const ru = {
     title: 'Карта болезней',
     unavailable: 'Раздел недоступен',
     alertGone: 'Оповещение больше недоступно',
+    alertFailed: 'Не удалось загрузить оповещение',
+    loading: 'Загрузка карты',
     filters: {
       all: 'Все болезни',
       period: { '7d': '7 дней', '30d': '30 дней' },
@@ -519,6 +521,7 @@ export const ru = {
       cases_many: '{{count}} случаев за неделю',
       cases_other: '{{count}} случая за неделю',
       growth: 'рост {{value}}',
+      hint: 'Показывает эту болезнь на карте за 7 дней',
     },
     actions: { about: 'О болезни', prevention: 'Профилактика' },
     // the line of the chosen region over the legend

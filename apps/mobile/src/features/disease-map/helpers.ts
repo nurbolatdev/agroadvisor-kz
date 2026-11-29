@@ -1,3 +1,5 @@
+import type { CircleLayerSpecification } from '@maplibre/maplibre-react-native'
+
 import { ApiError, NetworkError } from '@/api/errors'
 import type {
   DiseaseAlert,
@@ -8,7 +10,7 @@ import type {
   RiskLevel,
 } from '@/api/diseaseMap'
 import type { GeoPoint } from '@/lib/map'
-import { colors } from '@/theme/tokens'
+import { colors, sizes, spacing } from '@/theme/tokens'
 
 export const DISEASE_MAP_PERIODS: readonly DiseaseMapPeriod[] = ['7d', '30d']
 export const RISK_LEVELS: readonly RiskLevel[] = ['high', 'medium', 'low', 'none']
@@ -19,6 +21,49 @@ export const RISK_COLORS: Record<RiskLevel, string> = {
   medium: colors.riskMedium,
   low: colors.warning,
   none: colors.textMuted,
+}
+
+// the number of farmers from which a circle has the largest radius
+export const FULL_CASES = 20
+const NO_REGION = -1
+
+type CirclePaint = NonNullable<CircleLayerSpecification['paint']>
+
+const levelColor = (): CirclePaint['circle-color'] => [
+  'match',
+  ['get', 'level'],
+  'high',
+  RISK_COLORS.high,
+  'medium',
+  RISK_COLORS.medium,
+  'low',
+  RISK_COLORS.low,
+  RISK_COLORS.none,
+]
+
+// The paint of the circle layer: colour by level, radius by farmers, a thicker outline on the chosen region
+export function circlePaint(selectedId: number | null): CirclePaint {
+  return {
+    'circle-color': levelColor(),
+    'circle-opacity': 0.35,
+    // the tokens are diameters, the layer wants a radius
+    'circle-radius': [
+      'interpolate',
+      ['linear'],
+      ['get', 'cases'],
+      0,
+      sizes.riskCircleMin / 2,
+      FULL_CASES,
+      sizes.riskCircleMax / 2,
+    ],
+    'circle-stroke-color': levelColor(),
+    'circle-stroke-width': [
+      'case',
+      ['==', ['get', 'regionId'], selectedId ?? NO_REGION],
+      spacing.xs,
+      spacing.xs / 2,
+    ],
+  }
 }
 
 // The first view of the map: a region of the farmer, or the whole country
@@ -41,7 +86,7 @@ export function regionLabel(region: MapRegion): string {
 
 // "×2" for 2.0, "×2,4" in ru and kk, "×2.4" in en; no growth, no label
 export function growthLabel(growth: number | null | undefined, language: string): string | null {
-  if (typeof growth !== 'number') return null
+  if (typeof growth !== 'number' || !Number.isFinite(growth) || growth <= 0) return null
   const value = new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(growth)
   return `×${value}`
 }

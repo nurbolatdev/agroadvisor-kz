@@ -1,12 +1,17 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
 
+import { StyleSheet } from 'react-native'
+
 import type { MapRegion } from '@/api/diseaseMap'
 import { initI18n } from '@/i18n'
+import { colors, sizes } from '@/theme/tokens'
 
 import { DiseaseMap } from './DiseaseMap'
+import { circlePaint } from './helpers'
 
 const mockFlyTo = jest.fn()
 const mockSource = jest.fn()
+const mockPaint = jest.fn()
 
 jest.mock('@maplibre/maplibre-react-native', () => {
   const React = require('react')
@@ -21,7 +26,10 @@ jest.mock('@maplibre/maplibre-react-native', () => {
       mockSource(data)
       return <View testID="source">{children as never}</View>
     },
-    Layer: ({ type }: { type: string }) => <View testID={`layer-${type}`} />,
+    Layer: ({ type, paint }: { type: string; paint?: unknown }) => {
+      mockPaint(paint)
+      return <View testID={`layer-${type}`} />
+    },
     Marker: ({
       id,
       onPress,
@@ -80,6 +88,7 @@ beforeAll(async () => {
 beforeEach(() => {
   mockFlyTo.mockClear()
   mockSource.mockClear()
+  mockPaint.mockClear()
 })
 
 describe('DiseaseMap', () => {
@@ -88,6 +97,14 @@ describe('DiseaseMap', () => {
     expect(screen.getByText('Алматинская · 14')).toBeTruthy()
     expect(screen.getByText('Жамбылская · 7')).toBeTruthy()
     expect(screen.getByTestId('layer-circle')).toBeTruthy()
+  })
+
+  it('writes the pill in the text colour and gives it a touch-sized height', async () => {
+    await render(map())
+    const text = StyleSheet.flatten(screen.getByText('Алматинская · 14').props.style)
+    expect(text.color).toBe(colors.text)
+    const pill = screen.getByLabelText('Алматинская область: высокий уровень, 14 фермеров, вспышка')
+    expect(StyleSheet.flatten(pill.props.style).minHeight).toBe(sizes.touch)
   })
 
   it('shows a hidden region without a number and labels it as too little data', async () => {
@@ -125,6 +142,14 @@ describe('DiseaseMap', () => {
     expect(data.features).toHaveLength(regions.length)
     expect(data.features[0].geometry.coordinates).toEqual([71, 41])
     expect(data.features[2].properties.cases).toBe(0)
+  })
+
+  it('paints the circles with the paint of the helper for the chosen region', async () => {
+    await render(map())
+    expect(mockPaint).toHaveBeenLastCalledWith(circlePaint(null))
+    mockPaint.mockClear()
+    await render(map(2))
+    expect(mockPaint).toHaveBeenLastCalledWith(circlePaint(2))
   })
 
   it('flies to the region of a new focus and not on the first render', async () => {

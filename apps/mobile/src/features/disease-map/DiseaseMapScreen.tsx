@@ -2,9 +2,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { DiseaseAlert, DiseaseMapPeriod } from '@/api/diseaseMap'
-import { AppText, BackHeader } from '@/components/ui'
+import { AppText, BackHeader, Button } from '@/components/ui'
 import { isFeatureEnabled } from '@/features/access/featureAccess'
 import { useProfile } from '@/services'
 import { colors, radii, spacing } from '@/theme/tokens'
@@ -31,8 +32,10 @@ export function DiseaseMapScreen() {
   const load = useProfile((s) => s.load)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [focus, setFocus] = useState<{ regionId: number } | null>(null)
-  const { alertId } = useLocalSearchParams<{ alertId?: string }>()
-  const { alerts, opened, openedMissing } = useOutbreakAlert(alertId)
+  const params = useLocalSearchParams<{ alertId?: string | string[] }>()
+  const alertId = Array.isArray(params.alertId) ? params.alertId[0] : params.alertId
+  const { alerts, opened, openedMissing, openedFailed, retry } = useOutbreakAlert(alertId)
+  const insets = useSafeAreaInsets()
 
   useEffect(() => {
     void load()
@@ -53,8 +56,19 @@ export function DiseaseMapScreen() {
   const waiting = phase === 'idle' || phase === 'loading'
   const shown: DiseaseMapState = state.status === 'ready' && waiting ? { status: 'loading' } : state
 
+  // a filter the server refuses (400: the disease is unknown or of another crop) is dropped; "retry" with
+  // the same filter would fail again
+  const refused =
+    chosen !== null &&
+    ((shown.status === 'ready' && shown.failed === 'invalid') ||
+      (shown.status === 'error' && shown.reason === 'invalid'))
+  const onRetry = () => {
+    if (refused) setChosen(null)
+    else reload()
+  }
+
   if (!enabled || shown.status !== 'ready') {
-    return <DiseaseMapStatus enabled={enabled} state={shown} reload={reload} />
+    return <DiseaseMapStatus enabled={enabled} state={shown} reload={onRetry} />
   }
 
   // the camera starts at the region of the opened alert, else at the region of the farmer
@@ -82,11 +96,13 @@ export function DiseaseMapScreen() {
 
   return (
     <View style={styles.screen}>
-      <BackHeader
-        title={t('diseaseMap.title')}
-        backLabel={t('common.back')}
-        onBack={() => router.back()}
-      />
+      <View testID="disease-map-header" style={{ paddingTop: insets.top }}>
+        <BackHeader
+          title={t('diseaseMap.title')}
+          backLabel={t('common.back')}
+          onBack={() => router.back()}
+        />
+      </View>
       <View style={styles.map}>
         <DiseaseMap
           regions={shown.map.regions}
@@ -95,6 +111,8 @@ export function DiseaseMapScreen() {
           initial={initial}
           onSelect={chooseRegion}
         />
+        {/* the chips follow the filter that is asked for, the map under them the last answer; while a read
+            is on the way (or failed) the notice over the map says so */}
         <DiseaseMapFilters
           period={period}
           disease={chosen?.code ?? null}
@@ -103,12 +121,20 @@ export function DiseaseMapScreen() {
           onDisease={setChosen}
           onTogglePeriod={() => setPeriod((p) => (p === '7d' ? '30d' : '7d'))}
         />
-        <DiseaseMapNotice refreshing={shown.refreshing} failed={shown.failed} onRetry={reload} />
+        <DiseaseMapNotice refreshing={shown.refreshing} failed={shown.failed} onRetry={onRetry} />
         {openedMissing && (
-          <View style={styles.missing}>
+          <View style={styles.missing} accessibilityLiveRegion="polite">
             <AppText variant="small" color={colors.textMuted}>
               {t('diseaseMap.alertGone')}
             </AppText>
+          </View>
+        )}
+        {openedFailed && (
+          <View style={[styles.missing, styles.failedAlert]} accessibilityLiveRegion="polite">
+            <AppText variant="small" color={colors.danger}>
+              {t('diseaseMap.alertFailed')}
+            </AppText>
+            <Button label={t('common.retry')} variant="ghost" onPress={retry} />
           </View>
         )}
       </View>
@@ -127,6 +153,7 @@ export function DiseaseMapScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   map: { flex: 1 },
+  failedAlert: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   missing: {
     position: 'absolute',
     top: spacing.xxl + spacing.xl,

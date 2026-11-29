@@ -493,6 +493,8 @@ export const en: Translation = {
     title: 'Disease map',
     unavailable: 'This section is not available',
     alertGone: 'The alert is no longer available',
+    alertFailed: 'The alert could not be loaded',
+    loading: 'Loading the map',
     filters: {
       all: 'All diseases',
       period: { '7d': '7 days', '30d': '30 days' },
@@ -515,6 +517,7 @@ export const en: Translation = {
       cases_many: '{{count}} cases in a week',
       cases_other: '{{count}} cases in a week',
       growth: 'growth {{value}}',
+      hint: 'Shows this disease on the map for 7 days',
     },
     actions: { about: 'About the disease', prevention: 'Prevention' },
     // the line of the chosen region over the legend

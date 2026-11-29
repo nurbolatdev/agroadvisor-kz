@@ -48,7 +48,11 @@ export function DiseaseMapStatus({ enabled, state, reload }: Props) {
   return (
     <Screen>
       {back}
-      <ActivityIndicator color={colors.primary} style={styles.loading} />
+      <ActivityIndicator
+        color={colors.primary}
+        style={styles.loading}
+        accessibilityLabel={t('diseaseMap.loading')}
+      />
     </Screen>
   )
 }

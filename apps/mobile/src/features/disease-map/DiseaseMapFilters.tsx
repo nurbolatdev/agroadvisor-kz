@@ -62,10 +62,18 @@ type NoticeProps = { refreshing: boolean; failed: DiseaseMapProblem | null; onRe
 // What the shown map says about its refresh: an indicator on its way, the reason and a retry when it failed
 export function DiseaseMapNotice({ refreshing, failed, onRetry }: NoticeProps) {
   const { t } = useTranslation()
-  if (refreshing) return <ActivityIndicator color={colors.primary} style={styles.busy} />
+  if (refreshing) {
+    return (
+      <ActivityIndicator
+        color={colors.primary}
+        style={styles.busy}
+        accessibilityLabel={t('diseaseMap.loading')}
+      />
+    )
+  }
   if (!failed) return null
   return (
-    <View style={styles.failed}>
+    <View style={styles.failed} accessibilityLiveRegion="polite">
       <AppText variant="small" color={colors.danger} style={styles.text}>
         {t(`diseaseMap.errors.${failed}`)}
       </AppText>

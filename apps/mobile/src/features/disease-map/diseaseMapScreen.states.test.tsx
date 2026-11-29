@@ -4,7 +4,6 @@ import type { MapRegion } from '@/api/diseaseMap'
 import { initI18n } from '@/i18n'
 
 import { DiseaseMapScreen } from './DiseaseMapScreen'
-import { COUNTRY_CENTER, COUNTRY_ZOOM, REGION_ZOOM } from './helpers'
 import type { DiseaseMapState } from './useDiseaseMap'
 
 const mockBack = jest.fn()
@@ -141,7 +140,7 @@ describe('DiseaseMapScreen states', () => {
     expect(screen.getByText('map:2')).toBeTruthy()
     expect(mockInitial).toEqual({
       center: { latitude: 50.3, longitude: 66.9 },
-      zoom: REGION_ZOOM,
+      zoom: 6,
     })
   })
 
@@ -149,7 +148,7 @@ describe('DiseaseMapScreen states', () => {
     mockState = ready()
     mockProfile = { me: null, phase: 'failed' }
     await render(<DiseaseMapScreen />)
-    expect(mockInitial).toEqual({ center: COUNTRY_CENTER, zoom: COUNTRY_ZOOM })
+    expect(mockInitial).toEqual({ center: { latitude: 48, longitude: 67 }, zoom: 3.5 })
   })
 
   it('goes back from the header', async () => {

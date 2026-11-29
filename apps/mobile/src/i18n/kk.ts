@@ -494,6 +494,8 @@ export const kk: Translation = {
     title: 'Аурулар картасы',
     unavailable: 'Бөлім қолжетімсіз',
     alertGone: 'Ескерту енді қолжетімсіз',
+    alertFailed: 'Ескертуді жүктеу мүмкін болмады',
+    loading: 'Карта жүктелуде',
     filters: {
       all: 'Барлық аурулар',
       period: { '7d': '7 күн', '30d': '30 күн' },
@@ -516,6 +518,7 @@ export const kk: Translation = {
       cases_many: 'аптасына {{count}} жағдай',
       cases_other: 'аптасына {{count}} жағдай',
       growth: 'өсім {{value}}',
+      hint: 'Бұл ауруды картада 7 күн бойы көрсетеді',
     },
     actions: { about: 'Ауру туралы', prevention: 'Алдын алу' },
     // the line of the chosen region over the legend

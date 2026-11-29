@@ -15,12 +15,9 @@ import type { MapRegion } from '@/api/diseaseMap'
 import { type GeoPoint, MAP_STYLE, toLngLat } from '@/lib/map'
 import { colors, fonts, radii, sizes, spacing, typography } from '@/theme/tokens'
 
-import { RISK_COLORS, regionLabel, toFeatureCollection } from './helpers'
+import { circlePaint, RISK_COLORS, regionLabel, toFeatureCollection } from './helpers'
 
 const FLY_DURATION_MS = 600
-// the number of farmers from which a circle has the largest radius
-const FULL_CASES = 20
-const NO_REGION = -1
 
 type Props = {
   regions: MapRegion[]
@@ -57,51 +54,7 @@ export function DiseaseMap({ regions, selectedId, focus, initial, onSelect }: Pr
         initialViewState={{ center: toLngLat(initial.center), zoom: initial.zoom }}
       />
       <GeoJSONSource id="disease-regions" data={data}>
-        <Layer
-          id="disease-regions-circle"
-          type="circle"
-          paint={{
-            'circle-color': [
-              'match',
-              ['get', 'level'],
-              'high',
-              RISK_COLORS.high,
-              'medium',
-              RISK_COLORS.medium,
-              'low',
-              RISK_COLORS.low,
-              RISK_COLORS.none,
-            ],
-            'circle-opacity': 0.35,
-            // the tokens are diameters, the layer wants a radius
-            'circle-radius': [
-              'interpolate',
-              ['linear'],
-              ['get', 'cases'],
-              0,
-              sizes.riskCircleMin / 2,
-              FULL_CASES,
-              sizes.riskCircleMax / 2,
-            ],
-            'circle-stroke-color': [
-              'match',
-              ['get', 'level'],
-              'high',
-              RISK_COLORS.high,
-              'medium',
-              RISK_COLORS.medium,
-              'low',
-              RISK_COLORS.low,
-              RISK_COLORS.none,
-            ],
-            'circle-stroke-width': [
-              'case',
-              ['==', ['get', 'regionId'], selectedId ?? NO_REGION],
-              spacing.xs,
-              spacing.xs / 2,
-            ],
-          }}
-        />
+        <Layer id="disease-regions-circle" type="circle" paint={circlePaint(selectedId)} />
       </GeoJSONSource>
       {regions.map((region) => {
         const color = RISK_COLORS[region.level]
@@ -136,7 +89,7 @@ export function DiseaseMap({ regions, selectedId, focus, initial, onSelect }: Pr
                   importantForAccessibility="no"
                 />
               ) : null}
-              <Text style={[styles.pillText, { color }]}>{regionLabel(region)}</Text>
+              <Text style={styles.pillText}>{regionLabel(region)}</Text>
             </View>
           </Marker>
         )
@@ -151,10 +104,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+    minHeight: sizes.touch,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radii.pill,
     backgroundColor: colors.white,
   },
-  pillText: { ...typography.caption, fontFamily: fonts.semibold },
+  // the level is told by the circle, the icon and the words, the text keeps the contrast of the body text
+  pillText: { ...typography.caption, fontFamily: fonts.semibold, color: colors.text },
 })
