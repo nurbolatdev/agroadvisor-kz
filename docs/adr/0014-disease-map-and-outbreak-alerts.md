@@ -47,6 +47,13 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
   previous window has at least 3 farmers too. 0 and 1–2 look the same, and a small previous number cannot be
   recovered from a ratio. The limits are properties `app.disease-map.*`, the same for `7d` and `30d`; scaling by
   the length of the window was rejected because distinct farmers do not grow linearly.
+- **The outbreak is a property of one disease.** In the mode "all diseases" the region is an outbreak only when one
+  disease is; the growth of the sum of different diseases is not counted, so the map and the alerts (per disease)
+  agree. `confirmedCases` is shown only from `min-cases`, and the number of a disease in the chip list adds only
+  the cells that are shown. A previous window below `min-cases` counts as any small number for the outbreak flag.
+  Residual risk, accepted: comparing answers of different filters (a disease against a crop) may still hint at a
+  small count. Stronger defences (noise, rounding, rate limits per pair of queries) were not adopted for the size
+  of this project; the lead may revisit.
 - **The numbers are cached in Redis without the language.** `DiseaseMapCalculator.compute` is `@Cacheable` with the
   key `period:crop:disease:toHour` and `sync = true`; the names of regions and diseases are added after the cache
   by `DiseaseMapService` from the catalogs that are cached already. Rejected: the language in the key (three equal
@@ -70,6 +77,19 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
 - A farmer without a region in the profile is not on the map.
 - Until B17b, a client draws a marker at the centre of the region.
 - The cache is per hour: a new hour is a new key, the old keys expire by TTL.
+
+## Known limits (accepted for now, the lead may revisit)
+
+- **Fake accounts.** A case is a distinct user whose profile region is the region. Three or four self-registered
+  accounts with one diagnosis each can raise a region to `low`, and five with a small previous window to an
+  outbreak. Acceptable for a map for a few hundred users; the alerts of the second PR push notifications, so they
+  need a stronger rule first (an account older than N days, or an expert-confirmed diagnosis).
+- **Who is a farmer.** The count takes any user with a diagnosis, including an agrochemist or a blocked account.
+- **Differences of answers** (see above) and the OpenAPI type of nullable references: `topDisease` is described as
+  a reference with `type: null`, so the generated TypeScript has no `| null` (the same on four fields of other
+  modules). M18 must treat it as `NamedCode | null | undefined`.
+- **Cost.** The expert decisions are aggregated over the whole `diagnosis_reviews` table for each of the two
+  windows on a cache miss; limit them to the window when the table grows.
 
 ## Rejected, short
 

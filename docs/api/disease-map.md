@@ -38,12 +38,12 @@ A region (`regions[]`):
 | `latitude`, `longitude` | The centre of the region (its administrative centre), for a marker. |
 | `level` | Risk: `none`, `low`, `medium` or `high`. A hidden region is `none`. |
 | `cases` | Farmers with the disease in the window; `null` below `minCases`. |
-| `confirmedCases` | Of them, farmers whose diagnosis an expert confirmed or corrected; `null` below `minCases`. |
+| `confirmedCases` | Of them, farmers whose diagnosis an expert confirmed or corrected; `null` while fewer than `minCases` farmers are confirmed, so a small count is never shown. |
 | `growth` | `cases` over the cases of the previous window of the same length, one decimal; `null` while either is below `minCases`. |
 | `outbreak` | The disease spreads fast here (see the rules below). |
 | `topDisease` | `{code, name}` of the most common disease in the region; `null` when it has fewer than `minCases` farmers. |
 
-A disease (`diseases[]`): `code`, `name`, `cropCode` and `cases` (farmers over all regions).
+A disease (`diseases[]`): `code`, `name`, `cropCode` and `cases`: farmers over the regions where the disease has at least `minCases` farmers. Hidden cells are not added, so the number cannot be compared with the map of the disease to find a hidden cell. A disease is in the list when this sum is at least `minCases`.
 
 ### Errors
 
@@ -55,9 +55,9 @@ A disease (`diseases[]`): `code`, `name`, `cropCode` and `cases` (farmers over a
 | 400 | `disease_crop_mismatch` | The disease belongs to another crop than `crop`. |
 | 401 | | No or an invalid token. |
 | 403 | | Not a farmer or an agrochemist, or the feature is off. |
-| 429 | `rate_limited` | More than 60 requests a minute from one user, cached or not. |
+| 429 | `rate_limited` | More than 60 requests a minute from one user, cached or not, valid or not. |
 
-The filters are checked before anything is cached, so garbage never becomes a cache key.
+The request is counted first, then the filters are checked (codes are trimmed of spaces, but are case sensitive), so a flood of bad filters is limited too. Valid filters are checked before anything is cached, so garbage never becomes a cache key. The error text does not repeat the input.
 
 ### Caching
 
@@ -66,7 +66,8 @@ The filters are checked before anything is cached, so garbage never becomes a ca
   names are added after the cache. A new hour is a new key; inside an hour only expert decisions change the numbers,
   so a delay of 15 minutes is accepted. The cache is cleared when the backend starts.
 - **Client:** `Cache-Control: private, max-age=300`. The answer is the same for everyone, but it is behind a sign-in,
-  so shared proxies must not keep it. The mobile app keeps it for 5 minutes.
+  so shared proxies must not keep it. `Vary: Accept-Language` is set because the names follow the language. The
+  mobile app keeps it for 5 minutes.
 - **Metric:** the timer `disease_map.compute` measures one calculation; only cache misses run it.
 
 ## What counts as a case
@@ -100,10 +101,14 @@ linearly with the length of the window).
 | `low` | at least 3 |
 | `medium` | at least `medium-cases` = 5 |
 | `high` | at least `high-cases` = 10, or an outbreak |
-| `outbreak` | at least 5 farmers **and** at least `outbreak-growth` = 2.0 times the previous window (any number against a previous window of 0) |
+| `outbreak` | at least 5 farmers **and** at least `outbreak-growth` = 2.0 times the previous window (a previous window below `min-cases` counts as any small number: the answer does not depend on which one) |
 | `growth` | only while the previous window has at least 3 farmers, so the small previous number cannot be recovered from the ratio |
 
-In the mode "all diseases", `outbreak` is true when any disease of the region is an outbreak.
+`growth` is always the ratio of all farmers of the region, so in the mode "all diseases" a region may be an outbreak (one disease grew) while `growth` is below 1 (another disease fell); a client should show the outbreak mark from `outbreak`, not from `growth`.
+
+In the mode "all diseases", `outbreak` is true only when one disease of the region is an outbreak; the growth of the sum of different diseases is not an outbreak. The `level` of the region is then `high` for that outbreak, otherwise it follows the number of farmers of the region. The hourly alerts judge outbreaks the same way, per disease, so the map and the alerts agree.
+
+Differences between the numbers of different requests can still hint at a small count (the map of a disease against the map of a crop, for example); the limit `minCases` is a defence against reading a number from one answer, not against a determined analyst. See ADR 0014.
 
 ## Limits of the data
 
