@@ -39,7 +39,8 @@ export function DiseaseMapScreen() {
   }, [load])
 
   // the screen opened from a notification starts on the disease and the region of that alert, for a week
-  // (applied once per alert, while rendering, so the first map request already has the filters)
+  // (applied once per alert, while rendering; the alert can arrive after the first map request,
+  // which is then read again with these filters)
   const [appliedId, setAppliedId] = useState<string | null>(null)
   if (opened && appliedId !== opened.id) {
     setAppliedId(opened.id)
@@ -56,9 +57,12 @@ export function DiseaseMapScreen() {
     return <DiseaseMapStatus enabled={enabled} state={shown} reload={reload} />
   }
 
-  const own = shown.map.regions.find((region) => region.regionId === regionId)
-  const initial = own
-    ? { center: { latitude: own.latitude, longitude: own.longitude }, zoom: REGION_ZOOM }
+  // the camera starts at the region of the opened alert, else at the region of the farmer
+  const start =
+    shown.map.regions.find((region) => opened && region.regionId === opened.regionId) ??
+    shown.map.regions.find((region) => region.regionId === regionId)
+  const initial = start
+    ? { center: { latitude: start.latitude, longitude: start.longitude }, zoom: REGION_ZOOM }
     : { center: COUNTRY_CENTER, zoom: COUNTRY_ZOOM }
 
   const alert =

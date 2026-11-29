@@ -110,6 +110,24 @@ describe('DiseaseMapScreen opened from an alert', () => {
     expect(lastFocus()).toEqual({ regionId: 7 })
   })
 
+  it('starts the camera at the center of the region of the alert', async () => {
+    mockOpened = alertOf({ id: 'a2', regionId: 7 })
+    mockAlerts = [mockOpened]
+    mockState = {
+      ...mockState,
+      map: {
+        ...(mockState as { map: object }).map,
+        regions: [
+          { regionId: 3, latitude: 43.2, longitude: 76.9 },
+          { regionId: 7, latitude: 51.1, longitude: 71.4 },
+        ],
+      },
+    } as never
+    await render(<DiseaseMapScreen />)
+    const props = mockMap.mock.calls[mockMap.mock.calls.length - 1][0]
+    expect(props.initial).toEqual({ center: { latitude: 51.1, longitude: 71.4 }, zoom: 6 })
+  })
+
   it('shows the opened alert in the banner, not the first one of the list', async () => {
     mockOpened = alertOf({
       id: 'a2',
