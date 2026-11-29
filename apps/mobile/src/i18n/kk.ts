@@ -502,6 +502,16 @@ export const kk: Translation = {
       server: 'Сервер жауап бермеді. Қайталап көріңіз',
     },
     level: { high: 'жоғары', medium: 'орташа', low: 'төмен', none: 'дерек аз' },
+    // the banner over the legend: the cases are farmers with the disease in the week
+    banner: {
+      title: 'Егісіңіздің жанында індет ошағы',
+      cases_one: 'аптасына {{count}} жағдай',
+      cases_few: 'аптасына {{count}} жағдай',
+      cases_many: 'аптасына {{count}} жағдай',
+      cases_other: 'аптасына {{count}} жағдай',
+      growth: 'өсім {{value}}',
+    },
+    actions: { about: 'Ауру туралы', prevention: 'Алдын алу' },
     // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
     region: {
       hidden: '{{name}}: дерек аз',

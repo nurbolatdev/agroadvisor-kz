@@ -505,6 +505,16 @@ export const ru = {
       server: 'Сервер не ответил. Попробуйте ещё раз',
     },
     level: { high: 'высокий', medium: 'средний', low: 'низкий', none: 'мало данных' },
+    // the banner over the legend: the cases are farmers with the disease in the week
+    banner: {
+      title: 'Вспышка рядом с вашим полем',
+      cases_one: '{{count}} случай за неделю',
+      cases_few: '{{count}} случая за неделю',
+      cases_many: '{{count}} случаев за неделю',
+      cases_other: '{{count}} случая за неделю',
+      growth: 'рост {{value}}',
+    },
+    actions: { about: 'О болезни', prevention: 'Профилактика' },
     // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
     region: {
       hidden: '{{name}}: мало данных',

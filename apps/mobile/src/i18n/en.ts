@@ -501,6 +501,16 @@ export const en: Translation = {
       server: 'The server did not answer. Try again',
     },
     level: { high: 'high', medium: 'medium', low: 'low', none: 'not enough data' },
+    // the banner over the legend: the cases are farmers with the disease in the week
+    banner: {
+      title: 'Outbreak near your field',
+      cases_one: '{{count}} case in a week',
+      cases_few: '{{count}} cases in a week',
+      cases_many: '{{count}} cases in a week',
+      cases_other: '{{count}} cases in a week',
+      growth: 'growth {{value}}',
+    },
+    actions: { about: 'About the disease', prevention: 'Prevention' },
     // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
     region: {
       hidden: '{{name}}: not enough data',

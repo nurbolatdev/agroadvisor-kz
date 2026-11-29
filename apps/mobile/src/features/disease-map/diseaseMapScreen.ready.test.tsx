@@ -24,6 +24,7 @@ jest.mock('@/services', () => ({
     select({ me: null, phase: 'ready', load: () => undefined }),
 }))
 jest.mock('./DiseaseMap', () => ({ DiseaseMap: () => null }))
+jest.mock('./useOutbreakAlert', () => ({ useOutbreakAlert: () => ({ alerts: [] }) }))
 jest.mock('./useDiseaseMap', () => ({
   useDiseaseMap: (filters: unknown) => {
     mockUse(filters)

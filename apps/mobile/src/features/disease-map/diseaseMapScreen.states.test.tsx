@@ -36,6 +36,7 @@ jest.mock('./DiseaseMap', () => {
     },
   }
 })
+jest.mock('./useOutbreakAlert', () => ({ useOutbreakAlert: () => ({ alerts: [] }) }))
 jest.mock('./useDiseaseMap', () => ({
   useDiseaseMap: () => ({ state: mockState, reload: mockReload }),
 }))

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import type { DiseaseMapPeriod } from '@/api/diseaseMap'
+import type { DiseaseAlert, DiseaseMapPeriod } from '@/api/diseaseMap'
 import { BackHeader } from '@/components/ui'
 import { isFeatureEnabled } from '@/features/access/featureAccess'
 import { useProfile } from '@/services'
@@ -11,12 +11,14 @@ import { colors } from '@/theme/tokens'
 
 import { DiseaseMap } from './DiseaseMap'
 import { DiseaseMapFilters, DiseaseMapNotice } from './DiseaseMapFilters'
+import { DiseaseMapPanel } from './DiseaseMapPanel'
 import { DiseaseMapStatus } from './DiseaseMapStatus'
-import { COUNTRY_CENTER, COUNTRY_ZOOM, REGION_ZOOM } from './helpers'
+import { COUNTRY_CENTER, COUNTRY_ZOOM, REGION_ZOOM, buttonsDisease, pickAlert } from './helpers'
 import { useDiseaseMap, type DiseaseMapState } from './useDiseaseMap'
+import { useOutbreakAlert } from './useOutbreakAlert'
 
-// The disease map (screen 27): the map under the header and the states outside it (the section is closed,
-// the map did not load). The filters, the panel and the opened alert come in the next steps.
+// The disease map (screen 27): the map under the header, the filters over it, the panel with the outbreak
+// banner and the states outside it (the section is closed, the map did not load).
 export function DiseaseMapScreen() {
   const { t } = useTranslation()
   const router = useRouter()
@@ -28,6 +30,8 @@ export function DiseaseMapScreen() {
   const phase = useProfile((s) => s.phase)
   const load = useProfile((s) => s.load)
   const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [focus, setFocus] = useState<{ regionId: number } | null>(null)
+  const { alerts } = useOutbreakAlert()
 
   useEffect(() => {
     void load()
@@ -46,6 +50,14 @@ export function DiseaseMapScreen() {
     ? { center: { latitude: own.latitude, longitude: own.longitude }, zoom: REGION_ZOOM }
     : { center: COUNTRY_CENTER, zoom: COUNTRY_ZOOM }
 
+  const alert = pickAlert(alerts, chosen?.code ?? null)
+  const selected = shown.map.regions.find((region) => region.regionId === selectedId) ?? null
+  const openAlert = (opened: DiseaseAlert) => {
+    setChosen({ code: opened.diseaseCode, name: opened.diseaseName })
+    setPeriod('7d')
+    setFocus({ regionId: opened.regionId })
+  }
+
   return (
     <View style={styles.screen}>
       <BackHeader
@@ -57,7 +69,7 @@ export function DiseaseMapScreen() {
         <DiseaseMap
           regions={shown.map.regions}
           selectedId={selectedId}
-          focus={null}
+          focus={focus}
           initial={initial}
           onSelect={setSelectedId}
         />
@@ -71,6 +83,11 @@ export function DiseaseMapScreen() {
         />
         <DiseaseMapNotice refreshing={shown.refreshing} failed={shown.failed} onRetry={reload} />
       </View>
+      <DiseaseMapPanel
+        alert={alert}
+        disease={buttonsDisease({ disease: chosen?.code ?? null, region: selected, alert })}
+        onAlert={openAlert}
+      />
     </View>
   )
 }
