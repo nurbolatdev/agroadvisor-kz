@@ -1,13 +1,13 @@
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
 import type { DiseaseAlert, DiseaseMapPeriod } from '@/api/diseaseMap'
-import { BackHeader } from '@/components/ui'
+import { AppText, BackHeader } from '@/components/ui'
 import { isFeatureEnabled } from '@/features/access/featureAccess'
 import { useProfile } from '@/services'
-import { colors } from '@/theme/tokens'
+import { colors, radii, spacing } from '@/theme/tokens'
 
 import { DiseaseMap } from './DiseaseMap'
 import { DiseaseMapFilters, DiseaseMapNotice } from './DiseaseMapFilters'
@@ -31,11 +31,22 @@ export function DiseaseMapScreen() {
   const load = useProfile((s) => s.load)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [focus, setFocus] = useState<{ regionId: number } | null>(null)
-  const { alerts } = useOutbreakAlert()
+  const { alertId } = useLocalSearchParams<{ alertId?: string }>()
+  const { alerts, opened, openedMissing } = useOutbreakAlert(alertId)
 
   useEffect(() => {
     void load()
   }, [load])
+
+  // the screen opened from a notification starts on the disease and the region of that alert, for a week
+  // (applied once per alert, while rendering, so the first map request already has the filters)
+  const [appliedId, setAppliedId] = useState<string | null>(null)
+  if (opened && appliedId !== opened.id) {
+    setAppliedId(opened.id)
+    setChosen({ code: opened.diseaseCode, name: opened.diseaseName })
+    setPeriod('7d')
+    setFocus({ regionId: opened.regionId })
+  }
 
   // the camera starts at the region of the farmer, so the map waits for the profile
   const waiting = phase === 'idle' || phase === 'loading'
@@ -50,7 +61,8 @@ export function DiseaseMapScreen() {
     ? { center: { latitude: own.latitude, longitude: own.longitude }, zoom: REGION_ZOOM }
     : { center: COUNTRY_CENTER, zoom: COUNTRY_ZOOM }
 
-  const alert = pickAlert(alerts, chosen?.code ?? null)
+  const alert =
+    opened && chosen?.code === opened.diseaseCode ? opened : pickAlert(alerts, chosen?.code ?? null)
   const selected = shown.map.regions.find((region) => region.regionId === selectedId) ?? null
   const allHidden =
     shown.map.regions.length > 0 && shown.map.regions.every((r) => typeof r.cases !== 'number')
@@ -88,6 +100,13 @@ export function DiseaseMapScreen() {
           onTogglePeriod={() => setPeriod((p) => (p === '7d' ? '30d' : '7d'))}
         />
         <DiseaseMapNotice refreshing={shown.refreshing} failed={shown.failed} onRetry={reload} />
+        {openedMissing && (
+          <View style={styles.missing}>
+            <AppText variant="small" color={colors.textMuted}>
+              {t('diseaseMap.alertGone')}
+            </AppText>
+          </View>
+        )}
       </View>
       <DiseaseMapPanel
         alert={alert}
@@ -104,4 +123,13 @@ export function DiseaseMapScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   map: { flex: 1 },
+  missing: {
+    position: 'absolute',
+    top: spacing.xxl + spacing.xl,
+    alignSelf: 'center',
+    backgroundColor: colors.white,
+    borderRadius: radii.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
 })

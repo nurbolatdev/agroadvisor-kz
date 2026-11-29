@@ -491,6 +491,7 @@ export const en: Translation = {
   diseaseMap: {
     title: 'Disease map',
     unavailable: 'This section is not available',
+    alertGone: 'The alert is no longer available',
     filters: { all: 'All diseases', period: { '7d': '7 days', '30d': '30 days' } },
     errors: {
       network: 'No connection to the server. Check your internet',

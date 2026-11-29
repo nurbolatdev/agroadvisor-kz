@@ -14,7 +14,10 @@ let mockAlerts: DiseaseAlert[]
 jest.mock('@/lib/storage', () => ({
   storage: { getString: () => undefined, set: () => undefined, remove: () => undefined },
 }))
-jest.mock('expo-router', () => ({ useRouter: () => ({ back: jest.fn(), push: mockPush }) }))
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ back: jest.fn(), push: mockPush }),
+  useLocalSearchParams: () => ({}),
+}))
 jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
