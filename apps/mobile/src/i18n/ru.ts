@@ -492,7 +492,7 @@ export const ru = {
       server: 'Сервер не ответил. Попробуйте ещё раз',
     },
   },
-  // the map of agro shops (screens 18, 18b)
+  // the disease map (screen 27)
   diseaseMap: {
     title: 'Карта болезней',
     unavailable: 'Раздел недоступен',
@@ -542,6 +542,7 @@ export const ru = {
       outbreak_other: '{{name}}: {{level}} уровень, {{count}} фермера, вспышка',
     },
   },
+  // the map of agro shops (screens 18, 18b)
   shops: {
     card: {
       navigate: 'Открыть в навигаторе',

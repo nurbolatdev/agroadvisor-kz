@@ -489,7 +489,7 @@ export const kk: Translation = {
       server: 'Сервер жауап бермеді. Қайталап көріңіз',
     },
   },
-  // the map of agro shops (screens 18, 18b); the kk texts wait for the proofreading (#88)
+  // the disease map (screen 27); the kk texts wait for the proofreading (#88)
   diseaseMap: {
     title: 'Аурулар картасы',
     unavailable: 'Бөлім қолжетімсіз',
@@ -538,6 +538,7 @@ export const kk: Translation = {
       outbreak_other: '{{name}}: деңгейі {{level}}, {{count}} фермер, індет ошағы',
     },
   },
+  // the map of agro shops (screens 18, 18b); the kk texts wait for the proofreading (#88)
   shops: {
     card: {
       navigate: 'Навигаторда ашу',

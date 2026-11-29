@@ -488,7 +488,7 @@ export const en: Translation = {
       server: 'The server did not answer. Try again',
     },
   },
-  // the map of agro shops (screens 18, 18b)
+  // the disease map (screen 27)
   diseaseMap: {
     title: 'Disease map',
     unavailable: 'This section is not available',
@@ -538,6 +538,7 @@ export const en: Translation = {
       outbreak_other: '{{name}}: {{level}} level, {{count}} farmers, outbreak',
     },
   },
+  // the map of agro shops (screens 18, 18b)
   shops: {
     card: {
       navigate: 'Open in navigator',
