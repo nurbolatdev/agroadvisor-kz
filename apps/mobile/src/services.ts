@@ -33,6 +33,7 @@ import { createShopsApi } from '@/api/shops'
 import { createWeatherApi } from '@/api/weather'
 import { createApplicationStore } from '@/features/agrochemist/application'
 import { shouldResetApplication } from '@/features/agrochemist/applicationLifecycle'
+import { createDiseaseMapCache } from '@/features/disease-map/cache'
 import { createDiseaseCatalog } from '@/features/diseases/catalog'
 import { createPendingQueue } from '@/features/diagnosis/pendingQueue'
 import { preparePhoto } from '@/features/diagnosis/photo'
@@ -152,6 +153,11 @@ export const diseaseMapApi =
   API_MODE === 'mock'
     ? createMockDiseaseMapApi({ language: () => useSettings.getState().language })
     : createDiseaseMapApi(apiClient)
+// The answer of the map is kept on the phone for five minutes, as long as the server allows.
+export const diseaseMapCache = createDiseaseMapCache(
+  diseaseMapApi,
+  () => useSettings.getState().language,
+)
 
 // The saved seasons of the farm calculator (screens 30, 31); the formulas run on the phone.
 export const calculationsApi =
