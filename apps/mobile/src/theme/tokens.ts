@@ -23,6 +23,8 @@ export const colors = {
   // brand colors of the navigator tiles in the route choice sheet (frame 18b); not part of the palette
   brand2gis: '#1BA136',
   brandYandex: '#FC3F1D',
+  // the medium risk level of the disease map (frame 27); not part of the palette
+  riskMedium: '#F0A03C',
 } as const
 
 export const spacing = {
@@ -90,6 +92,9 @@ export const sizes = {
   // the map in the field form where the farmer marks the field, and the box of its pin (frame 07)
   fieldMap: 170,
   fieldPin: 40,
+  // the diameter of a risk circle on the disease map: the smallest (few cases) and the largest (20 and more) (frame 27)
+  riskCircleMin: 14,
+  riskCircleMax: 36,
 } as const
 
 export const fonts = {
