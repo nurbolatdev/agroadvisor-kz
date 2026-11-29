@@ -649,7 +649,7 @@ export const en: Translation = {
       disease_outbreak: {
         title: 'Disease outbreak in your region',
         titleMany: 'Disease outbreak in your region',
-        body: 'Check your crops and open the disease map',
+        body: 'Check your crops',
       },
     },
   },
