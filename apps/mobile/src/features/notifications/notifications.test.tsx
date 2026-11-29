@@ -36,6 +36,10 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 )
+jest.mock('@/features/access/featureAccess', () => {
+  const actual = jest.requireActual('@/features/access/featureAccess')
+  return { ...actual, FEATURE_FLAGS: { ...actual.FEATURE_FLAGS, diseaseMap: true } }
+})
 jest.mock('@/services', () => ({
   notificationsApi: {
     list: (...a: unknown[]) => mockApi.list(...a),
@@ -139,10 +143,13 @@ describe('targetOf', () => {
     }
   })
 
-  it('has nowhere to go for an outbreak alert until the disease map exists', () => {
-    expect(
-      targetOf(note({ type: 'disease_outbreak', consultationId: null, alertId: 'al1' }), false, on),
-    ).toEqual({ kind: 'none' })
+  it('leads an outbreak alert to the disease map when the feature is on and the alert is known', () => {
+    const mapOn = { ...FEATURE_FLAGS, diseaseMap: true }
+    const mapOff = { ...FEATURE_FLAGS, diseaseMap: false }
+    const outbreak = note({ type: 'disease_outbreak', consultationId: null, alertId: 'al1' })
+    expect(targetOf(outbreak, false, mapOn)).toEqual({ kind: 'alert', id: 'al1' })
+    expect(targetOf(outbreak, false, mapOff)).toEqual({ kind: 'none' })
+    expect(targetOf({ ...outbreak, alertId: null }, false, mapOn)).toEqual({ kind: 'none' })
   })
 
   it('has nowhere to go when the reference is missing', () => {
@@ -191,7 +198,7 @@ describe('notifications screen', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/question/[id]', params: { id: 'q1' } })
   })
 
-  it('shows an outbreak alert and does not navigate anywhere on press', async () => {
+  it('reads an outbreak alert on press and opens the disease map on it', async () => {
     mockApi.list.mockResolvedValue([
       note({ id: 'n4', type: 'disease_outbreak', consultationId: null, alertId: 'al1' }),
     ])
@@ -199,7 +206,7 @@ describe('notifications screen', () => {
     await fireEvent.press(await screen.findByText('Disease outbreak in your region'))
 
     expect(mockApi.markRead).toHaveBeenCalledWith('n4')
-    expect(mockPush).not.toHaveBeenCalled()
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/disease-map', params: { alertId: 'al1' } })
   })
 
   it('does not ask the server again for a notification that is already read', async () => {
