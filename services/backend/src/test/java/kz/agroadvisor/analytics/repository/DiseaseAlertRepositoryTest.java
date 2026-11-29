@@ -36,6 +36,7 @@ class DiseaseAlertRepositoryTest {
     private static final String BLIGHT = "potato__late_blight";
     private static final String EARLY = "potato__early_blight";
     private static final Instant START = Instant.parse("2001-03-05T00:00:00Z");
+    private static final Instant LONG_AGO = Instant.parse("2000-01-01T00:00:00Z");
 
     @Autowired
     private DiseaseAlertRepository repository;
@@ -157,7 +158,7 @@ class DiseaseAlertRepositoryTest {
         UUID farmer = user("farmer", "active", null);
         field(farmer, region, "potato");
 
-        assertThat(repository.recipients(region, "potato")).containsExactly(farmer);
+        assertThat(repository.recipients(region, "potato", LONG_AGO)).containsExactly(farmer);
     }
 
     @Test
@@ -167,7 +168,7 @@ class DiseaseAlertRepositoryTest {
         UUID otherPlace = user("farmer", "active", null);
         field(otherPlace, otherRegion, "potato");
 
-        assertThat(repository.recipients(region, "potato")).isEmpty();
+        assertThat(repository.recipients(region, "potato", LONG_AGO)).isEmpty();
     }
 
     @Test
@@ -180,7 +181,7 @@ class DiseaseAlertRepositoryTest {
         UUID elsewhere = user("farmer", "active", otherRegion);
         subscribe(elsewhere, "potato");
 
-        assertThat(repository.recipients(region, "potato")).containsExactly(subscribed);
+        assertThat(repository.recipients(region, "potato", LONG_AGO)).containsExactly(subscribed);
         assertThat(plain).isNotNull();
     }
 
@@ -193,7 +194,37 @@ class DiseaseAlertRepositoryTest {
         subscribe(agrochemist, "potato");
         field(agrochemist, region, "potato");
 
-        assertThat(repository.recipients(region, "potato")).isEmpty();
+        assertThat(repository.recipients(region, "potato", LONG_AGO)).isEmpty();
+    }
+
+    @Test
+    void aFarmerNotifiedAfterTheBoundaryIsLeftOut() {
+        UUID recent = user("farmer", "active", null);
+        field(recent, region, "potato");
+        UUID old = user("farmer", "active", null);
+        field(old, region, "potato");
+        UUID other = user("farmer", "active", null);
+        field(other, region, "potato");
+        Instant boundary = Instant.parse("2001-05-05T10:00:00Z");
+        outbreakNotification(recent, boundary.plusSeconds(1), "disease_outbreak");
+        outbreakNotification(old, boundary, "disease_outbreak");
+        // Another type of notification does not count against the limit
+        outbreakNotification(other, boundary.plusSeconds(60), "verification_approved");
+
+        assertThat(repository.recipients(region, "potato", boundary)).containsExactlyInAnyOrder(old, other);
+    }
+
+    @Test
+    void latestIsTheAlertWithTheLastWindowOfThePair() {
+        assertThat(repository.latest(region, BLIGHT)).isEmpty();
+        repository.insert(new NewAlert(region, BLIGHT, "potato", 4, 0, 0, START, START.plus(Duration.ofDays(7))));
+        repository.insert(new NewAlert(region, BLIGHT, "potato", 9, 0, 0, START.plus(Duration.ofDays(3)),
+                START.plus(Duration.ofDays(10))));
+        insert(region, EARLY);
+
+        assertThat(repository.latest(region, BLIGHT)).contains(
+                new DiseaseAlertRepository.LastAlert(START.plus(Duration.ofDays(10)), 9));
+        assertThat(repository.latest(otherRegion, BLIGHT)).isEmpty();
     }
 
     @Test
@@ -205,7 +236,7 @@ class DiseaseAlertRepositoryTest {
         UUID second = user("farmer", "active", null);
         field(second, region, "potato");
 
-        assertThat(repository.recipients(region, "potato")).containsExactlyInAnyOrder(both, second)
+        assertThat(repository.recipients(region, "potato", LONG_AGO)).containsExactlyInAnyOrder(both, second)
                 // PostgreSQL orders uuid by unsigned bytes, which is the order of the hex text; UUID.compareTo is signed
                 .isSortedAccordingTo(Comparator.comparing(UUID::toString));
     }
@@ -242,6 +273,19 @@ class DiseaseAlertRepositoryTest {
         jdbc.update("""
                 INSERT INTO fields (owner_id, name, crop_code, area_ha, area_unit, region_id)
                 VALUES (?, 'Field', ?, 1, 'ha', ?)""", owner, crop, regionId);
+    }
+
+    /** A notification without references (its type needs none) or an outbreak one pointing to a new alert. */
+    private void outbreakNotification(UUID user, Instant createdAt, String type) {
+        if (type.equals("disease_outbreak")) {
+            UUID alert = insert(region, EARLY).id();
+            jdbc.update("""
+                    INSERT INTO notifications (recipient_id, type, alert_id, created_at)
+                    VALUES (?, ?, ?, ?)""", user, type, alert, java.sql.Timestamp.from(createdAt));
+        } else {
+            jdbc.update("INSERT INTO notifications (recipient_id, type, created_at) VALUES (?, ?, ?)", user, type,
+                    java.sql.Timestamp.from(createdAt));
+        }
     }
 
     private void subscribe(UUID user, String crop) {

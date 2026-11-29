@@ -73,6 +73,11 @@ public record DiseaseMapProperties(
             if (cooldown == null || cooldown.isNegative() || cooldown.isZero()) {
                 throw new IllegalArgumentException("app.disease-map.alerts.cooldown must be positive");
             }
+            // The windows of the job end on the hour, so a part of an hour would be counted as a whole one
+            if (cooldown.compareTo(Duration.ofHours(1)) < 0 || cooldown.toNanos() % Duration.ofHours(1).toNanos() != 0) {
+                throw new IllegalArgumentException(
+                        "app.disease-map.alerts.cooldown must be a whole number of hours, at least 1");
+            }
         }
     }
 }

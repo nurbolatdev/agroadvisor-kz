@@ -106,6 +106,22 @@ class DiseaseRiskTest {
     }
 
     @Test
+    void theCooldownIsAWholeNumberOfHours() {        String cron = "0 15 * * * *";
+
+        assertThat(new DiseaseMapProperties.Alerts(true, cron, java.time.Duration.ofHours(1)).cooldown()).hasHours(1);
+        assertThat(new DiseaseMapProperties.Alerts(true, cron, java.time.Duration.ofHours(48)).cooldown())
+                .hasHours(48);
+        assertThatThrownBy(() -> new DiseaseMapProperties.Alerts(true, cron, java.time.Duration.ofMinutes(30)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new DiseaseMapProperties.Alerts(true, cron, java.time.Duration.ofMinutes(90)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new DiseaseMapProperties.Alerts(true, cron, java.time.Duration.ofHours(1).plusNanos(1)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new DiseaseMapProperties.Alerts(true, cron, java.time.Duration.ZERO))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void defaultsMatchTheDecision() {
         DiseaseMapProperties defaults = DiseaseMapProperties.defaults();
 

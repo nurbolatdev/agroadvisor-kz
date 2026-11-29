@@ -85,10 +85,28 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
   transaction needs). The counters of the run grow only after the commit.
 - **Cooldown of 72 hours per region and disease** (`app.disease-map.alerts.cooldown`), counted by windows: an alert
   blocks the next one while its `window_end` is later than the end of the current window minus 72 hours. Both ends
-  are hour-aligned and come from the job, so the cooldown is exactly 72 hours and does not depend on how far the
+  are hour-aligned and come from the job, so the cooldown is a whole number of hours and does not depend on how far the
   clocks of the application and the database differ (the creation time would). It makes a repeated run harmless and
   keeps a lasting outbreak from sending a notice every hour; an alert repeats no earlier than 72 hours after the
   hour of its window.
+- **No repeat of the same outbreak.** After the cooldown a new alert for the pair is made only when the latest alert
+  of the pair does not overlap the current window (its `window_end` is not later than the start of the window) or
+  the farmers grew by at least `min-cases` over that alert's `cases`. Without it a lasting outbreak (window of 7 days,
+  empty previous window) would be announced again to the same people every 72 hours. A skip is counted in
+  `disease_alerts.skipped_cooldown`. The cooldown must be a whole number of hours, at least one (the windows are
+  aligned to the hour); the application does not start otherwise.
+- **One failed candidate does not stop the run.** The run transaction keeps the lock and the snapshot for the counts,
+  and each candidate (the alert and its notifications) is written in its own short transaction (`REQUIRES_NEW`), so
+  it is committed whole or not at all. A failure is logged with the region and the disease, counted in
+  `disease_alerts.failed` (one per candidate), and the other candidates are kept. The whole run fails only on an
+  error outside the candidates; candidates committed before such an error stay (the cooldown makes the repeat safe).
+  Rejected: `PROPAGATION_NESTED` (the JPA transaction manager of the application has no savepoints) and raw JDBC
+  savepoints (a failure inside the `MANDATORY` notification service marks the outer transaction for rollback, so
+  the whole run would fail at the commit anyway). A candidate needs a second database connection while the run holds
+  one.
+- **One outbreak notification per farmer per day.** A farmer who got a `disease_outbreak` notification in the last
+  24 hours (counted from the `now` of the run) is not notified again; the alert is still made and listed in
+  `GET /alerts`. Several outbreaks of one crop in one run would otherwise send a farmer a series of notices.
 - **The run reads one snapshot:** the transaction is `REPEATABLE READ`, as the map, so both week counts come from the
   same state. The numbers of an alert equal the map `7d` of that hour. An alert is made for any region with a
   disease outbreak, including a region without a centre, which the map does not show.
@@ -137,7 +155,20 @@ only geographic fact of a diagnosis is `region_id`, a copy of the region of the 
   a reference with `type: null`, so the generated TypeScript has no `| null` (the same on four fields of other
   modules). M18 must treat it as `NamedCode | null | undefined`.
 - **Cost.** The expert decisions are aggregated over the whole `diagnosis_reviews` table for each of the two
-  windows on a cache miss; limit them to the window when the table grows.
+  windows on a cache miss (the CTE in `DiseaseMapRepository`); limit them to the window when the table grows.
+- **Alert sending cost.** The notifications and the feature check go one recipient at a time inside the transaction
+  under the advisory lock (N+1), and the push goes after the commit synchronously in the scheduler thread. Above about
+  1000 recipients use batch inserts or an outbox and an executor for the push.
+- **Retention.** Nothing deletes old `disease_alerts` or `notifications`; add a retention job when the tables grow.
+- **Two instances at the same moment.** The snapshot of `REPEATABLE READ` is taken by the first statement, which is
+  `pg_try_advisory_xact_lock`; an instance that starts at the same instant as the lock holder commits can read a
+  snapshot from before that commit and make a duplicate alert. It needs two instances with the same cron firing at
+  once; close it with a unique key or by taking the lock before the snapshot when a second instance is added.
+- **Deleting a disease** erases its alerts and their notifications (`ON DELETE CASCADE`); `RESTRICT` was not chosen.
+- **The list of alerts** is not filtered by crop: it shows every alert of the regions of the user (profile region and
+  fields), also for a crop the user does not grow. An agrochemist sees the list by the region of the profile and by
+  their own fields, but is never a recipient. An alert whose `cases` fell below `min-cases` after the limit was raised
+  shows `cases = 0` and no growth.
 
 ## Rejected, short
 

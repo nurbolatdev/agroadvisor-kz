@@ -36,6 +36,10 @@ public class DiseaseAlertRepository {
     public record Alert(UUID id, Instant createdAt) {
     }
 
+    /** What the latest alert of a disease in a region saw: the end of its window and its farmers. */
+    public record LastAlert(Instant windowEnd, int cases) {
+    }
+
     /** An alert with the names in the language asked for; a name falls back to the code. */
     public record AlertRow(UUID id, long regionId, String regionName, String diseaseCode, String diseaseName,
             String cropCode, int cases, int confirmedCases, int previousCases, Instant windowStart,
@@ -85,6 +89,16 @@ public class DiseaseAlertRepository {
                 regionId, diseaseCode, Timestamp.from(windowEndAfter)));
     }
 
+    /** The latest alert of a disease in a region: where its window ended and how many farmers it counted. */
+    public Optional<LastAlert> latest(long regionId, String diseaseCode) {
+        return jdbc.query("""
+                SELECT window_end, cases FROM disease_alerts
+                WHERE region_id = ? AND disease_code = ?
+                ORDER BY window_end DESC LIMIT 1""",
+                (rs, i) -> new LastAlert(rs.getTimestamp("window_end").toInstant(), rs.getInt("cases")),
+                regionId, diseaseCode).stream().findFirst();
+    }
+
     public Alert insert(NewAlert alert) {
         return jdbc.queryForObject("""
                 INSERT INTO disease_alerts (region_id, disease_code, crop_code, cases, confirmed_cases,
@@ -98,20 +112,25 @@ public class DiseaseAlertRepository {
     /**
      * Active farmers to warn about an outbreak of a disease of {@code cropCode} in the region: those with a field
      * of the crop there, and those whose profile region is it and who follow the crop in the community. Ordered
-     * by id, each user once.
+     * by id, each user once. A farmer who got an outbreak notification after {@code notifiedSince} is left out:
+     * at most one such notification per day, whatever the number of alerts.
      */
-    public List<UUID> recipients(long regionId, String cropCode) {
+    public List<UUID> recipients(long regionId, String cropCode, Instant notifiedSince) {
         return jdbc.queryForList("""
                 SELECT u.id
                 FROM users u
                 WHERE u.status = 'active'
                   AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_code = 'farmer')
+                  AND NOT EXISTS (SELECT 1 FROM notifications n
+                                  WHERE n.recipient_id = u.id AND n.type = 'disease_outbreak'
+                                    AND n.created_at > ?)
                   AND (EXISTS (SELECT 1 FROM fields f
                                WHERE f.owner_id = u.id AND f.region_id = ? AND f.crop_code = ?)
                        OR (u.region_id = ?
                            AND EXISTS (SELECT 1 FROM community_crop_subscriptions s
                                        WHERE s.user_id = u.id AND s.crop_code = ?)))
-                ORDER BY u.id""", UUID.class, regionId, cropCode, regionId, cropCode);
+                ORDER BY u.id""", UUID.class, Timestamp.from(notifiedSince), regionId, cropCode, regionId,
+                cropCode);
     }
 
     /** The crop a disease of the catalog belongs to. */

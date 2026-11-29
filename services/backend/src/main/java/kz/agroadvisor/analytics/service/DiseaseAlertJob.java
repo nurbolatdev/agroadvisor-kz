@@ -1,6 +1,7 @@
 package kz.agroadvisor.analytics.service;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -30,8 +31,9 @@ import kz.agroadvisor.notifications.service.NotificationService.Refs;
 /**
  * Hourly search for outbreaks: a disease whose farmers in a region doubled against the previous week (the rule of
  * {@link DiseaseRisk#outbreak}, judged per disease) gets one alert, and the farmers it concerns get a notification.
- * The run is one transaction under an advisory lock, so a second instance leaves at once and a failed run leaves
- * nothing behind; the cooldown makes the next run safe to repeat.
+ * The counts are read in one transaction under an advisory lock, so a second instance leaves at once; each alert with
+ * its notifications is written in its own transaction, so a failed one does not stop the others, and the cooldown
+ * makes the next run safe to repeat.
  */
 @Component
 @ConditionalOnProperty(prefix = "app.disease-map.alerts", name = "enabled", havingValue = "true",
@@ -41,15 +43,17 @@ public class DiseaseAlertJob {
     private static final Logger log = LoggerFactory.getLogger(DiseaseAlertJob.class);
 
     static final String FEATURE = "disease_map";
+    /** A farmer gets at most one outbreak notification in this time, whatever the number of alerts. */
+    static final Duration NOTIFICATION_INTERVAL = Duration.ofHours(24);
     public static final String CREATED = "disease_alerts.created";
     public static final String NOTIFICATIONS = "disease_alerts.notifications";
     public static final String SKIPPED_COOLDOWN = "disease_alerts.skipped_cooldown";
     public static final String FAILED = "disease_alerts.failed";
 
     /** What one run did; {@code ran} is {@code false} when another instance held the lock. */
-    public record Summary(boolean ran, int created, int notifications, int skippedCooldown) {
+    public record Summary(boolean ran, int created, int notifications, int skippedCooldown, int failed) {
 
-        static final Summary NOT_RUN = new Summary(false, 0, 0, 0);
+        static final Summary NOT_RUN = new Summary(false, 0, 0, 0, 0);
     }
 
     private record Key(long regionId, String diseaseCode) {
@@ -60,6 +64,7 @@ public class DiseaseAlertJob {
     private final NotificationService notifications;
     private final FeatureAccessService access;
     private final TransactionTemplate tx;
+    private final TransactionTemplate candidate;
     private final DiseaseMapProperties properties;
     private final DiseaseRisk risk;
     private final MeterRegistry meters;
@@ -75,6 +80,11 @@ public class DiseaseAlertJob {
         // One snapshot for both week counts, as the map reads them
         this.tx = new TransactionTemplate(tx.getTransactionManager(), tx);
         this.tx.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        // The JPA transaction manager has no savepoints (PROPAGATION_NESTED is refused), and a failure inside a
+        // participating transaction dooms the whole outer one. So a candidate is its own short transaction: the run
+        // transaction keeps the lock and the snapshot, and its failure leaves the run alone
+        this.candidate = new TransactionTemplate(tx.getTransactionManager());
+        this.candidate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.properties = properties;
         this.risk = new DiseaseRisk(properties);
         this.meters = meters;
@@ -102,8 +112,9 @@ public class DiseaseAlertJob {
         meters.counter(CREATED).increment(summary.created());
         meters.counter(NOTIFICATIONS).increment(summary.notifications());
         meters.counter(SKIPPED_COOLDOWN).increment(summary.skippedCooldown());
-        log.info("Disease alerts: {} created, {} notifications, {} skipped by cooldown", summary.created(),
-                summary.notifications(), summary.skippedCooldown());
+        meters.counter(FAILED).increment(summary.failed());
+        log.info("Disease alerts: {} created, {} notifications, {} skipped by cooldown, {} failed",
+                summary.created(), summary.notifications(), summary.skippedCooldown(), summary.failed());
         return summary;
     }
 
@@ -118,11 +129,13 @@ public class DiseaseAlertJob {
                 previous.put(new Key(row.regionId(), row.diseaseCode()), row.farmers());
             }
         }
-        // Both ends come from the hour-aligned window, so the cooldown is exactly the configured length
+        // Both ends come from the hour-aligned window, so the cooldown is a whole number of hours of windows
         Instant cooldownStart = window.to().minus(properties.alerts().cooldown());
+        Instant notifiedSince = now.minus(NOTIFICATION_INTERVAL);
         int created = 0;
         int sent = 0;
         int skipped = 0;
+        int failed = 0;
         for (CaseCount row : counts.counts(window.from(), window.to(), null, null)) {
             if (row.diseaseCode() == null) {
                 continue;
@@ -131,7 +144,8 @@ public class DiseaseAlertJob {
             if (!risk.outbreak(row.farmers(), before)) {
                 continue;
             }
-            if (alerts.existsSince(row.regionId(), row.diseaseCode(), cooldownStart)) {
+            if (alerts.existsSince(row.regionId(), row.diseaseCode(), cooldownStart)
+                    || repeatsLastAlert(row, window)) {
                 skipped++;
                 continue;
             }
@@ -139,16 +153,37 @@ public class DiseaseAlertJob {
             if (crop == null) {
                 continue;
             }
-            Alert alert = alerts.insert(new NewAlert(row.regionId(), row.diseaseCode(), crop, row.farmers(),
-                    row.confirmedFarmers(), before, window.from(), window.to()));
-            created++;
-            sent += warn(row.regionId(), crop, alert.id());
+            try {
+                // The alert and its notifications of this candidate are committed together or not at all
+                Integer notified = candidate.execute(status -> {
+                    Alert alert = alerts.insert(new NewAlert(row.regionId(), row.diseaseCode(), crop,
+                            row.farmers(), row.confirmedFarmers(), before, window.from(), window.to()));
+                    return warn(row.regionId(), crop, alert.id(), notifiedSince);
+                });
+                created++;
+                sent += notified == null ? 0 : notified;
+            } catch (RuntimeException e) {
+                log.error("Disease alert for region {} and disease {} failed", row.regionId(), row.diseaseCode(),
+                        e);
+                failed++;
+            }
         }
-        return new Summary(true, created, sent, skipped);
+        return new Summary(true, created, sent, skipped, failed);
     }
 
-    private int warn(long regionId, String crop, UUID alertId) {
-        List<UUID> recipients = alerts.recipients(regionId, crop);
+    /**
+     * Whether the outbreak is the one the latest alert of the pair already announced: that alert's window overlaps
+     * this one, and the farmers did not grow by at least {@code min-cases} since.
+     */
+    private boolean repeatsLastAlert(CaseCount row, DiseaseMapWindow window) {
+        return alerts.latest(row.regionId(), row.diseaseCode())
+                .filter(last -> last.windowEnd().isAfter(window.from()))
+                .filter(last -> row.farmers() < last.cases() + properties.minCases())
+                .isPresent();
+    }
+
+    private int warn(long regionId, String crop, UUID alertId, Instant notifiedSince) {
+        List<UUID> recipients = alerts.recipients(regionId, crop, notifiedSince);
         int sent = 0;
         for (UUID user : recipients) {
             if (access.isAllowed(user, FEATURE)) {

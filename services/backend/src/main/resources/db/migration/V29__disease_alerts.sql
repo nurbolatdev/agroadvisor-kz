@@ -20,6 +20,12 @@ CREATE TABLE disease_alerts (
 -- The cooldown check (the latest window of a disease in a region) and the alerts of a region
 CREATE INDEX disease_alerts_region_disease_idx ON disease_alerts (region_id, disease_code, window_end DESC);
 
+-- The alert list of a farmer: the alerts of some regions, newest first
+CREATE INDEX disease_alerts_created_idx ON disease_alerts (region_id, created_at DESC);
+
+-- The farmers to warn: the fields of a crop in a region
+CREATE INDEX fields_region_crop_idx ON fields (region_id, crop_code, owner_id);
+
 -- The cascade of a deleted disease
 CREATE INDEX disease_alerts_disease_idx ON disease_alerts (disease_code);
 

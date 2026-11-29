@@ -128,7 +128,10 @@ minute per user (the same counter as the map, every request counts). 401 without
 missing feature, 429 `rate_limited`. `lang` is `ru`, `kk` or `en`, falls back to `Accept-Language`; it changes only
 the names.
 
-The regions that concern the user are the region of the profile and the regions of the user's fields. "The last
+The regions that concern the user are the region of the profile and the regions of the user's fields (an
+agrochemist is shown the list by the same rule, by the region of the profile and by their own fields). The list is
+**not filtered by crop**: it has every alert of those regions. A `cases` below `minCases` (the limit raised after the
+alert was made) is returned as `0`, with `growth` and `confirmedCases` `null`. "The last
 7 days" starts at `from` of the 7-day window of the map (the start of the current hour minus 7 days), so the list
 and the map use the same rule. An alert holds numbers of the platform, not personal data, so `alerts/{id}` is open to
 any user with the role and the feature, not only to the recipients.
@@ -158,8 +161,11 @@ Both answers carry `Cache-Control: no-store` (the list depends on the user) and 
   is the 7 days before it. A run at 10:15 counts the same numbers as the map `7d` of that hour. A diagnosis of the
   current hour is not counted yet.
 - **Cooldown:** a region and a disease get at most one alert in `cooldown` (72 hours). The cooldown is counted by
-  windows: an alert repeats no earlier than 72 hours after the hour of its window, so a lasting outbreak is
-  announced again then. Alerts are made for every region with an outbreak, also for a region without a centre,
+  windows: an alert repeats no earlier than 72 hours after the hour of its window. Even then the same outbreak is
+  **not announced again** while the window still overlaps the latest alert of the pair (its `windowEnd` is later
+  than the start of the current window), unless the farmers grew by at least `min-cases` over that alert's `cases`.
+  Such a skip is counted as `disease_alerts.skipped_cooldown`. An outbreak that returns after its window has left
+  is announced again. `alerts.cooldown` must be a whole number of hours, at least one. Alerts are made for every region with an outbreak, also for a region without a centre,
   which is not on the map; the numbers of an alert equal the map `7d` of that hour (the run reads one
   `REPEATABLE READ` snapshot, as the map).
 - **Schedule:** `app.disease-map.alerts.cron`, by default `0 15 * * * *` (every hour at :15), zone `Asia/Almaty`.
@@ -167,6 +173,10 @@ Both answers carry `Cache-Control: no-store` (the list depends on the user) and 
 - **One transaction per run** under the advisory lock of the database: a second instance that starts at the same
   time leaves at once, and a run that fails is rolled back as a whole and repeated an hour later (the cooldown makes
   the repeat safe).
+- **A failed candidate** (the alert of one region and disease with its notifications) is written in its own short
+  transaction, committed whole or not at all: if it fails, it is logged with the region and the disease, counted in
+  `disease_alerts.failed`, and the other candidates of the run are kept. Candidates committed before an error outside
+  the candidates stay too.
 
 ### Who is notified
 
@@ -176,6 +186,10 @@ A user is a recipient when all of this holds:
 - the user has a field of the crop of the disease in the region, **or** the region of the profile is the region and
   the user follows the crop (a subscription of the community);
 - the user has the feature `disease_map` (checked per user by the feature access service).
+
+A farmer gets **at most one `disease_outbreak` notification in 24 hours**, whatever the number of alerts: one who
+was notified in the last 24 hours (from the moment of the run) is left out. The alert is still made and listed in
+`GET /alerts`.
 
 A user who matches both ways is notified once. The notification has the type `disease_outbreak` and the reference
 `alertId` ([notifications](notifications.md)); it is one per alert and never collapses.
@@ -208,17 +222,23 @@ The application does not start when `min-cases` is below 1, the limits are not o
 | `disease_map.compute` | timer | One calculation of the map numbers; only cache misses run it. |
 | `disease_alerts.created` | counter | Alerts made by finished runs. |
 | `disease_alerts.notifications` | counter | Notifications written by finished runs. |
-| `disease_alerts.skipped_cooldown` | counter | Outbreaks found but skipped because of the cooldown. |
-| `disease_alerts.failed` | counter | Runs that threw and were rolled back. |
+| `disease_alerts.skipped_cooldown` | counter | Outbreaks found but skipped: the cooldown, or the same outbreak as the latest alert. |
+| `disease_alerts.failed` | counter | Candidates (one region and disease) that failed and were rolled back, and runs that threw as a whole. |
 
 The counters grow only when a run commits; a run that fails or that finds the lock taken changes nothing. Each
-finished run also writes one INFO line with the three numbers.
+finished run also writes one INFO line with the numbers.
 
 ### Not done yet
 
 - The notifications are written inside the transaction of the run, one by one. With more than about 1000 recipients
   for one alert this should move to batch inserts or an outbox (the same debt as the community notifications).
-- The feature check is one query per recipient; fine at the size of the project.
+- The feature check is one query per recipient; fine at the size of the project. Both go under the advisory lock
+  (N+1), and the push, when it exists, goes after the commit synchronously in the scheduler thread.
+- Nothing deletes old alerts or notifications (retention); the expert-decision CTE of the map reads the whole
+  `diagnosis_reviews` table.
+- Two instances firing at the same instant could make a duplicate alert (the snapshot is taken by the lock
+  statement); a unique key or the lock before the snapshot closes it when a second instance appears.
+- Deleting a disease deletes its alerts and their notifications (`ON DELETE CASCADE`).
 - No push (see above).
 - Mobile screens of the map (M18) are not built; the notification opens nothing yet.
 
