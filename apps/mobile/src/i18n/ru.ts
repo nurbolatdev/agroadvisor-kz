@@ -515,6 +515,18 @@ export const ru = {
       growth: 'рост {{value}}',
     },
     actions: { about: 'О болезни', prevention: 'Профилактика' },
+    // the line of the chosen region over the legend
+    summary: {
+      farmers_one: '{{count}} фермер',
+      farmers_few: '{{count}} фермера',
+      farmers_many: '{{count}} фермеров',
+      farmers_other: '{{count}} фермера',
+      confirmed: 'подтверждено экспертом: {{count}}',
+      top: 'чаще всего: {{name}}',
+      hidden: '{{name}}: мало данных, область показывается от {{minCases}} фермеров',
+      allHidden:
+        'Мало данных: область показывается, когда болезнь отметили от {{minCases}} фермеров',
+    },
     // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
     region: {
       hidden: '{{name}}: мало данных',

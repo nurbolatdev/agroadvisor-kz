@@ -52,6 +52,12 @@ export function DiseaseMapScreen() {
 
   const alert = pickAlert(alerts, chosen?.code ?? null)
   const selected = shown.map.regions.find((region) => region.regionId === selectedId) ?? null
+  const allHidden =
+    shown.map.regions.length > 0 && shown.map.regions.every((r) => typeof r.cases !== 'number')
+  const chooseRegion = (id: number) => {
+    setSelectedId(id)
+    setFocus({ regionId: id })
+  }
   const openAlert = (opened: DiseaseAlert) => {
     setChosen({ code: opened.diseaseCode, name: opened.diseaseName })
     setPeriod('7d')
@@ -71,7 +77,7 @@ export function DiseaseMapScreen() {
           selectedId={selectedId}
           focus={focus}
           initial={initial}
-          onSelect={setSelectedId}
+          onSelect={chooseRegion}
         />
         <DiseaseMapFilters
           period={period}
@@ -85,6 +91,9 @@ export function DiseaseMapScreen() {
       </View>
       <DiseaseMapPanel
         alert={alert}
+        region={selected}
+        allHidden={allHidden}
+        minCases={shown.map.minCases}
         disease={buttonsDisease({ disease: chosen?.code ?? null, region: selected, alert })}
         onAlert={openAlert}
       />

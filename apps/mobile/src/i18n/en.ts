@@ -511,6 +511,18 @@ export const en: Translation = {
       growth: 'growth {{value}}',
     },
     actions: { about: 'About the disease', prevention: 'Prevention' },
+    // the line of the chosen region over the legend
+    summary: {
+      farmers_one: '{{count}} farmer',
+      farmers_few: '{{count}} farmers',
+      farmers_many: '{{count}} farmers',
+      farmers_other: '{{count}} farmers',
+      confirmed: 'confirmed by an expert: {{count}}',
+      top: 'most often: {{name}}',
+      hidden: '{{name}}: shown once at least {{minCases}} farmers mark a disease',
+      allHidden:
+        'Too little data: a region shows once at least {{minCases}} farmers mark a disease',
+    },
     // the label of a region on the map for a screen reader: the full name, the level in words, the farmers
     region: {
       hidden: '{{name}}: not enough data',

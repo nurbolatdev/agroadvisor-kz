@@ -24,7 +24,22 @@ jest.mock('@/services', () => ({
   useProfile: (select: (s: unknown) => unknown) =>
     select({ me: null, phase: 'ready', load: () => undefined }),
 }))
-jest.mock('./DiseaseMap', () => ({ DiseaseMap: () => null }))
+jest.mock('./DiseaseMap', () => ({
+  DiseaseMap: ({
+    regions,
+    onSelect,
+  }: {
+    regions: { regionId: number }[]
+    onSelect: (id: number) => void
+  }) => {
+    const { Text } = require('react-native')
+    return regions.map((region) => (
+      <Text key={region.regionId} onPress={() => onSelect(region.regionId)}>
+        {`pick-${region.regionId}`}
+      </Text>
+    ))
+  },
+}))
 jest.mock('./useOutbreakAlert', () => ({ useOutbreakAlert: () => ({ alerts: mockAlerts }) }))
 jest.mock('./useDiseaseMap', () => ({
   useDiseaseMap: (filters: unknown) => {
@@ -48,6 +63,28 @@ function alertOf(over: Partial<DiseaseAlert>): DiseaseAlert {
     windowEnd: '2026-11-29T10:00:00Z',
     ...over,
   }
+}
+
+function regionOf(over: Record<string, unknown>) {
+  return {
+    regionId: 1,
+    code: 'KZ-ALM',
+    name: 'Almaty Region',
+    latitude: 45,
+    longitude: 78,
+    level: 'high',
+    cases: 14,
+    confirmedCases: 4,
+    growth: 2,
+    outbreak: true,
+    topDisease: { code: 'wheat__septoria', name: 'Septoria' },
+    ...over,
+  }
+}
+
+function withRegions(regions: unknown[]) {
+  if (mockState.status !== 'ready') throw new Error('not ready')
+  mockState = { ...mockState, map: { ...mockState.map, regions } as never }
 }
 
 function lastFilters() {
@@ -124,6 +161,63 @@ describe('DiseaseMapScreen panel', () => {
     await render(<DiseaseMapScreen />)
     await fireEvent.press(screen.getByText('Outbreak near your field'))
     expect(lastFilters()).toEqual({ period: '7d', disease: 'wheat__septoria' })
+  })
+
+  it('shows the summary of the chosen region', async () => {
+    withRegions([regionOf({})])
+    await render(<DiseaseMapScreen />)
+    expect(screen.queryByText(/Almaty Region: high/)).toBeNull()
+    await fireEvent.press(screen.getByText('pick-1'))
+    expect(
+      screen.getByText(
+        'Almaty Region: high, 14 farmers, confirmed by an expert: 4, most often: Septoria',
+      ),
+    ).toBeTruthy()
+  })
+
+  it.each([[undefined], [null]])(
+    'leaves the experts and the top disease out when they are %s',
+    async (top) => {
+      withRegions([regionOf({ confirmedCases: null, topDisease: top })])
+      await render(<DiseaseMapScreen />)
+      await fireEvent.press(screen.getByText('pick-1'))
+      expect(screen.getByText('Almaty Region: high, 14 farmers')).toBeTruthy()
+    },
+  )
+
+  it('explains a hidden region with the threshold', async () => {
+    withRegions([
+      regionOf({ cases: null, confirmedCases: null, level: 'none', outbreak: false }),
+      regionOf({ regionId: 2, name: 'Zhambyl Region' }),
+    ])
+    await render(<DiseaseMapScreen />)
+    await fireEvent.press(screen.getByText('pick-1'))
+    expect(
+      screen.getByText('Almaty Region: shown once at least 3 farmers mark a disease'),
+    ).toBeTruthy()
+  })
+
+  it('shows the hint without a choice when every region is hidden', async () => {
+    withRegions([
+      regionOf({ cases: null, level: 'none', outbreak: false }),
+      regionOf({ regionId: 2, cases: null, level: 'none', outbreak: false }),
+    ])
+    await render(<DiseaseMapScreen />)
+    expect(
+      screen.getByText('Too little data: a region shows once at least 3 farmers mark a disease'),
+    ).toBeTruthy()
+  })
+
+  it('opens the top disease of the chosen region when no disease is filtered', async () => {
+    withRegions([regionOf({ topDisease: { code: 'potato__late_blight', name: 'Late blight' } })])
+    await render(<DiseaseMapScreen />)
+    expect(screen.queryByText('Prevention')).toBeNull()
+    await fireEvent.press(screen.getByText('pick-1'))
+    await fireEvent.press(screen.getByText('Prevention'))
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/catalog/[code]',
+      params: { code: 'potato__late_blight', section: 'prevention' },
+    })
   })
 
   it('opens the catalogue and its prevention for the chosen disease', async () => {
