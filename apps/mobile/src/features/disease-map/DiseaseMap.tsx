@@ -73,14 +73,15 @@ export function DiseaseMap({ regions, selectedId, focus, initial, onSelect }: Pr
               RISK_COLORS.none,
             ],
             'circle-opacity': 0.35,
+            // the tokens are diameters, the layer wants a radius
             'circle-radius': [
               'interpolate',
               ['linear'],
               ['get', 'cases'],
               0,
-              sizes.riskCircleMin,
+              sizes.riskCircleMin / 2,
               FULL_CASES,
-              sizes.riskCircleMax,
+              sizes.riskCircleMax / 2,
             ],
             'circle-stroke-color': [
               'match',
