@@ -12,7 +12,7 @@ describe('feature access', () => {
       weather: true,
       calculator: true,
       shops: true,
-      diseaseMap: false,
+      diseaseMap: true,
     })
   })
 

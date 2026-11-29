@@ -22,8 +22,8 @@ export const FEATURE_FLAGS: FeatureFlags = {
   // the map of agro shops (/shops, M17); the backend closes it by the same flag
   shops: true,
   // the disease map and the outbreak alerts (/disease-map, M18); the backend closes it by the feature
-  // disease_map. Off until the screen is complete: no button leads there yet.
-  diseaseMap: false,
+  // disease_map
+  diseaseMap: true,
 }
 
 export function isFeatureEnabled(feature: Feature, flags: FeatureFlags = FEATURE_FLAGS): boolean {

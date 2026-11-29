@@ -113,6 +113,7 @@ export const kk: Translation = {
     fields: 'Менің егістіктерім',
     calculator: 'Калькулятор',
     shops: 'Жақын агродүкендер',
+    diseaseMap: 'Аурулар картасы',
     hero: {
       title: 'Өсімдікті суретке түсіріңіз',
       subtitle: 'Ауруды 10 секундта анықтаймыз',

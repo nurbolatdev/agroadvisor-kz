@@ -25,13 +25,15 @@ jest.mock(
   () => require('react-native-safe-area-context/jest/mock').default,
 )
 // the shops flag is switched per test; the others keep their real values
-const mockFlags = { shops: true }
+const mockFlags = { shops: true, diseaseMap: true }
 jest.mock('@/features/access/featureAccess', () => {
   const actual = jest.requireActual('@/features/access/featureAccess')
   return {
     ...actual,
     isFeatureEnabled: (feature: string) =>
-      feature === 'shops' ? mockFlags.shops : actual.isFeatureEnabled(feature),
+      feature === 'shops' || feature === 'diseaseMap'
+        ? mockFlags[feature]
+        : actual.isFeatureEnabled(feature),
   }
 })
 jest.mock('@/store/settings', () => ({
@@ -147,6 +149,25 @@ describe('home screen', () => {
 
     expect(screen.queryByRole('button', { name: 'Agro shops nearby' })).toBeNull()
     mockFlags.shops = true
+  })
+
+  it('opens the disease map with its button when the flag is on', async () => {
+    mockFlags.diseaseMap = true
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Disease map' }))
+
+    expect(mockPush).toHaveBeenCalledWith('/disease-map')
+  })
+
+  it('has no disease map button when the flag is off', async () => {
+    mockFlags.diseaseMap = false
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    expect(screen.queryByRole('button', { name: 'Disease map' })).toBeNull()
+    mockFlags.diseaseMap = true
   })
 
   it('shows only the latest three diagnoses and leads to the whole history', async () => {

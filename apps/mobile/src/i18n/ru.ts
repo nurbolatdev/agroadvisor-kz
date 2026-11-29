@@ -110,6 +110,7 @@ export const ru = {
     fields: 'Мои поля',
     calculator: 'Калькулятор',
     shops: 'Агромагазины рядом',
+    diseaseMap: 'Карта болезней',
     // the green card (screen 04)
     hero: {
       title: 'Сфотографируйте растение',

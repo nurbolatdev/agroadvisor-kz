@@ -112,6 +112,7 @@ export const en: Translation = {
     fields: 'My fields',
     calculator: 'Calculator',
     shops: 'Agro shops nearby',
+    diseaseMap: 'Disease map',
     hero: {
       title: 'Photograph the plant',
       subtitle: 'We will find the disease in 10 seconds',
