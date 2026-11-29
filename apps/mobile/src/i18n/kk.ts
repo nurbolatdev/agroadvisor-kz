@@ -647,6 +647,11 @@ export const kk: Translation = {
         titleMany: 'Сізді сұраққа жауап беруге шақырады',
         body: 'Әкімші сізден қауымдастықта фермерге көмектесуді сұрайды',
       },
+      disease_outbreak: {
+        title: 'Облысыңызда аурудың өршуі',
+        titleMany: 'Облысыңызда аурудың өршуі',
+        body: 'Егісіңізді тексеріңіз',
+      },
     },
   },
   // the requests of farmers to an agrochemist (screens 22b, 23a); the kk texts wait for the proofreading (#88)

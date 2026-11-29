@@ -20,11 +20,11 @@ A notification carries only a type, references (ids) and a counter, never a name
 ### Notification
 
 ```
-{ "id", "type", "consultationId", "messageId", "diagnosisId", "questionId", "answerId", "count",
+{ "id", "type", "consultationId", "messageId", "diagnosisId", "questionId", "answerId", "alertId", "count",
   "createdAt", "updatedAt", "readAt" }
 ```
 
-`consultationId`, `messageId`, `diagnosisId`, `questionId`, `answerId` and `readAt` are null when they do not apply. `updatedAt` orders the list. `count` is how many events were collapsed into the row (1 for a single event).
+`consultationId`, `messageId`, `diagnosisId`, `questionId`, `answerId`, `alertId` and `readAt` are null when they do not apply. `updatedAt` orders the list. `count` is how many events were collapsed into the row (1 for a single event).
 
 ### Types
 
@@ -45,6 +45,7 @@ The references that are set depend on the `type` (enforced by a check constraint
 | `community_answer_accepted` | the author of the answer | the question author picked it as the best answer (clearing the choice, picking the same answer again or picking one's own is silent) | `questionId`, `answerId` |
 | `community_question` | users following the crop of the question | a new question (active accounts only, the author excluded) | `questionId` (the newest question) |
 | `community_invitation` | the invited agrochemist | an admin invited them to answer a question (once per question and agrochemist; repeating the invitation is silent) | `questionId` |
+| `disease_outbreak` | farmer | the hourly job found an outbreak of a disease of the farmer's crop in the farmer's region ([disease map](disease-map.md#alerts)); once per alert | `alertId`; the client loads the card from `GET /api/disease-map/alerts/{id}` |
 
 The reason of a verification decision and the verdict itself are not in the notification: the client reads the reason from the verification status.
 
@@ -58,6 +59,7 @@ Unread notifications of one recipient with the same key collapse into one row, s
 - `community_answer_accepted` collapses per answer: picking, clearing and picking the same answer again while the first row is unread gives one row with `count` 2.
 - `community_question` collapses per recipient: one unread row holds the newest `questionId`, `count` is the number of new questions.
 - `community_invitation` never collapses: every invitation is its own row and carries only the question, no answer.
+- `disease_outbreak` never collapses: every alert is its own row (a repeat of the same outbreak is held back by the cooldown of the job, not by the feed).
 - Other types never collapse.
 
 After a row is read, the next event starts a new row with `count` 1.

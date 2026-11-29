@@ -7,7 +7,7 @@
 - [admin-community.md](admin-community.md) — the admin's moderation of community reports: cases, keep, hide and block decisions, hiding posts, figures, the community statistics (`GET /api/admin/community/stats`), inviting an agrochemist to a question (`POST /api/admin/community/questions/{id}/invitations`) and error codes.
 - [diagnosis-reviews.md](diagnosis-reviews.md) — expert checks of diagnoses by an agrochemist or an admin and the combined verdict.
 - [notifications.md](notifications.md) — the notification inbox, push token registration, notification types and limits.
-- [disease-map.md](disease-map.md) — the map of diseases by region (`GET /api/disease-map`): the counting rule, windows, risk levels, hiding of small numbers, caching and error codes.
+- [disease-map.md](disease-map.md) — the map of diseases by region (`GET /api/disease-map`) and the outbreak alerts (`/api/disease-map/alerts`): the counting rule, windows, risk levels, hiding of small numbers, caching, error codes, the alert job, recipients and properties.
 - [admin-users.md](admin-users.md) — the admin's list of farmers and agrochemists, blocking and unblocking, fields, search and error codes.
 - [admin-shops.md](admin-shops.md) — the admin's shop directory (add, change, hide) and the reports farmers send about it.
 - [admin-ai-quality.md](admin-ai-quality.md) — the admin's AI quality statistics: confidence, top classes, expert-decided photos and mismatches.

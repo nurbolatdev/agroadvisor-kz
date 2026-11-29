@@ -139,6 +139,12 @@ describe('targetOf', () => {
     }
   })
 
+  it('has nowhere to go for an outbreak alert until the disease map exists', () => {
+    expect(
+      targetOf(note({ type: 'disease_outbreak', consultationId: null, alertId: 'al1' }), false, on),
+    ).toEqual({ kind: 'none' })
+  })
+
   it('has nowhere to go when the reference is missing', () => {
     expect(targetOf(note({ consultationId: null }), false)).toEqual({ kind: 'none' })
   })
@@ -183,6 +189,17 @@ describe('notifications screen', () => {
 
     expect(mockApi.markRead).toHaveBeenCalledWith('n3')
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/question/[id]', params: { id: 'q1' } })
+  })
+
+  it('shows an outbreak alert and does not navigate anywhere on press', async () => {
+    mockApi.list.mockResolvedValue([
+      note({ id: 'n4', type: 'disease_outbreak', consultationId: null, alertId: 'al1' }),
+    ])
+    await render(<NotificationsScreen />)
+    await fireEvent.press(await screen.findByText('Disease outbreak in your region'))
+
+    expect(mockApi.markRead).toHaveBeenCalledWith('n4')
+    expect(mockPush).not.toHaveBeenCalled()
   })
 
   it('does not ask the server again for a notification that is already read', async () => {

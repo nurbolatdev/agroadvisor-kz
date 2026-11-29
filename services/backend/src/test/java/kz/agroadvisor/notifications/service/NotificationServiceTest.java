@@ -179,6 +179,52 @@ class NotificationServiceTest {
     }
 
     @Test
+    void outbreaksRejectWrongReferencesAndOtherTypesRejectAnAlert() {
+        UUID user = user();
+        UUID id = UUID.randomUUID();
+        for (Refs refs : List.of(Refs.none(), Refs.question(id), Refs.diagnosis(id), Refs.consultation(id))) {
+            assertThatThrownBy(() -> tx.executeWithoutResult(status ->
+                    service.notify(user, NotificationType.DISEASE_OUTBREAK, refs)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+        for (NotificationType type : List.of(NotificationType.COMMUNITY_QUESTION,
+                NotificationType.VERIFICATION_APPROVED, NotificationType.COMMUNITY_INVITATION)) {
+            assertThatThrownBy(() -> tx.executeWithoutResult(status ->
+                    service.notify(user, type, Refs.alert(id)))).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    void twoOutbreakAlertsAreTwoRowsWithTheirAlertIds() {
+        UUID farmer = user();
+        String disease = "notif_test_" + UUID.randomUUID().toString().substring(0, 8);
+        jdbc.update("""
+                INSERT INTO diseases (code, crop_code, kind, names)
+                VALUES (?, 'potato', 'fungal', '{"ru": "T", "kk": "T", "en": "T"}'::jsonb)""", disease);
+        try {
+            UUID first = alert(disease);
+            UUID second = alert(disease);
+
+            tx.executeWithoutResult(status ->
+                    service.notify(farmer, NotificationType.DISEASE_OUTBREAK, Refs.alert(first)));
+            tx.executeWithoutResult(status ->
+                    service.notify(farmer, NotificationType.DISEASE_OUTBREAK, Refs.alert(second)));
+
+            assertThat(service.list(farmer, false, 0, 20)).hasSize(2)
+                    .allSatisfy(n -> {
+                        assertThat(n.type()).isEqualTo(NotificationType.DISEASE_OUTBREAK);
+                        assertThat(n.count()).isEqualTo(1);
+                        assertThat(n.questionId()).isNull();
+                    })
+                    .extracting(Notification::alertId).containsExactlyInAnyOrder(first, second);
+        } finally {
+            jdbc.update("DELETE FROM users WHERE id = ?", farmer);
+            users.remove(farmer);
+            jdbc.update("DELETE FROM diseases WHERE code = ?", disease);
+        }
+    }
+
+    @Test
     void answersToOneQuestionCollapseUntilRead() {
         UUID author = user();
         UUID other = user();
@@ -301,6 +347,15 @@ class NotificationServiceTest {
                 INSERT INTO community_questions (author_id, crop_code, region_id, title, body)
                 VALUES (?, 'potato', (SELECT min(id) FROM regions), 'Title', 'Body') RETURNING id""",
                 UUID.class, author);
+    }
+
+    private UUID alert(String disease) {
+        return jdbc.queryForObject("""
+                INSERT INTO disease_alerts (region_id, disease_code, crop_code, cases, confirmed_cases,
+                                            previous_cases, window_start, window_end)
+                VALUES ((SELECT min(id) FROM regions), ?, 'potato', 5, 0, 0,
+                        timestamptz '2026-01-01 00:00+00', timestamptz '2026-01-08 00:00+00')
+                RETURNING id""", UUID.class, disease);
     }
 
     private UUID answer(UUID question, UUID author) {

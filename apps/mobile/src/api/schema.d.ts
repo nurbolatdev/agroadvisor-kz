@@ -1212,6 +1212,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/disease-map/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyDiseaseAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/disease-map/alerts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDiseaseAlert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diseases": {
         parameters: {
             query?: never;
@@ -2269,6 +2301,43 @@ export interface components {
             top1: components["schemas"]["ClassScore"];
             top3: components["schemas"]["ClassScore"][];
         };
+        DiseaseAlertView: {
+            /**
+             * Format: int32
+             * @description Farmers with the disease in the window
+             */
+            cases: number;
+            /**
+             * Format: int32
+             * @description Of them, farmers whose diagnosis an expert confirmed or corrected; null while fewer than minCases
+             */
+            confirmedCases?: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            cropCode: string;
+            diseaseCode: string;
+            diseaseName: string;
+            /**
+             * Format: double
+             * @description Cases over the cases of the previous window; null while the previous window had fewer farmers than minCases
+             */
+            growth?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            regionId: number;
+            regionName: string;
+            /**
+             * Format: date-time
+             * @description End of the counted window, exclusive
+             */
+            windowEnd: string;
+            /**
+             * Format: date-time
+             * @description Start of the counted window, inclusive
+             */
+            windowStart: string;
+        };
         DiseaseBody: {
             conditions?: {
                 [key: string]: unknown;
@@ -2555,6 +2624,11 @@ export interface components {
         NotificationResponse: {
             /**
              * Format: uuid
+             * @description The outbreak alert for disease_outbreak
+             */
+            alertId?: string | null;
+            /**
+             * Format: uuid
              * @description The answer for community_answer (the newest) and community_answer_accepted
              */
             answerId?: string | null;
@@ -2584,7 +2658,7 @@ export interface components {
             /** Format: date-time */
             readAt?: string | null;
             /** @enum {string} */
-            type: "consultation_requested" | "consultation_accepted" | "consultation_declined" | "consultation_closed" | "consultation_message" | "verification_approved" | "verification_rejected" | "verification_documents_requested" | "diagnosis_reviewed" | "community_answer" | "community_answer_accepted" | "community_question" | "community_invitation";
+            type: "consultation_requested" | "consultation_accepted" | "consultation_declined" | "consultation_closed" | "consultation_message" | "verification_approved" | "verification_rejected" | "verification_documents_requested" | "diagnosis_reviewed" | "community_answer" | "community_answer_accepted" | "community_question" | "community_invitation" | "disease_outbreak";
             /** Format: date-time */
             updatedAt: string;
         };
@@ -5264,6 +5338,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DiseaseMapView"];
+                };
+            };
+        };
+    };
+    listMyDiseaseAlerts: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: {
+                "Accept-Language"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiseaseAlertView"][];
+                };
+            };
+        };
+    };
+    getDiseaseAlert: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: {
+                "Accept-Language"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiseaseAlertView"];
                 };
             };
         };

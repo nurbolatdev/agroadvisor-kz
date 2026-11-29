@@ -110,6 +110,7 @@ export function createMockNotificationsApi({
         diagnosisId: null,
         questionId: null,
         answerId: null,
+        alertId: null,
         count: 1,
         createdAt: at,
         updatedAt: at,
