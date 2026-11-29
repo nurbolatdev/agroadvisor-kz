@@ -45,7 +45,11 @@ export function DiseaseMapFilters({
         selected={!disease}
         onPress={() => onDisease(null)}
       />
-      <Chip label={t(`diseaseMap.filters.period.${period}`)} onPress={onTogglePeriod} />
+      <Chip
+        label={t(`diseaseMap.filters.period.${period}`)}
+        hint={t('diseaseMap.filters.periodHint')}
+        onPress={onTogglePeriod}
+      />
       {others.map((chip) => (
         <Chip key={chip.code} label={chip.name} onPress={() => onDisease(chip)} />
       ))}

@@ -76,6 +76,13 @@ describe('DiseaseMapScreen filters', () => {
     expect(screen.getByText('7 days')).toBeTruthy()
   })
 
+  it('tells a screen reader that the period chip switches the period', async () => {
+    await render(<DiseaseMapScreen />)
+    expect(screen.getByRole('button', { name: '7 days' }).props.accessibilityHint).toBe(
+      'Switches the period between 7 and 30 days',
+    )
+  })
+
   it('passes the chosen disease to the map and puts its chip first', async () => {
     await render(<DiseaseMapScreen />)
     await fireEvent.press(screen.getByText('Late blight'))
