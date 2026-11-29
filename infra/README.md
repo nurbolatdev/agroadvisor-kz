@@ -91,7 +91,7 @@ comm -23 <(grep -oE '^[A-Z_]+=' .env.example | sort) <(grep -oE '^[A-Z_]+=' .env
 | Stop, keep data | `docker compose --profile app --profile ai down` |
 | Stop and delete all data | `docker compose --profile app --profile ai down -v` |
 | Disk usage of Docker | `docker system df` |
-| Fill the disease map with demo data (local stand only) | `docker compose exec -T postgres psql -U agroadvisor -d agroadvisor < scripts/seed-disease-map-demo.sql` |
+| Fill the disease map with demo data (local stand only) | `docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U agroadvisor -d agroadvisor < scripts/seed-disease-map-demo.sql` |
 
 The demo script creates synthetic farmers `demo-map-*@agroadvisor.local` and their diagnoses in five regions; running it again recreates only them. The backend keeps the map in the cache for the hour of its window, so restart the backend (the cache is cleared at start) or wait for the next hour to see the data. Never run it in production.
 

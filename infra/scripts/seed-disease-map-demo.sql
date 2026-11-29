@@ -15,7 +15,9 @@
 
 BEGIN;
 
-DELETE FROM users WHERE email LIKE 'demo-map-%@agroadvisor.local';
+-- The marks of the demo farmers (name and hash) keep a real account with a similar e-mail safe
+DELETE FROM users
+WHERE email LIKE 'demo-map-%@agroadvisor.local' AND full_name = 'Demo farmer' AND password_hash = '!';
 
 CREATE TEMP TABLE demo_spec (
     region_code  text NOT NULL,
@@ -52,7 +54,7 @@ JOIN regions r ON r.code = f.region_code;
 INSERT INTO user_roles (user_id, role_code)
 SELECT u.id, 'farmer'
 FROM users u
-WHERE u.email LIKE 'demo-map-%@agroadvisor.local';
+WHERE u.email LIKE 'demo-map-%@agroadvisor.local' AND u.full_name = 'Demo farmer' AND u.password_hash = '!';
 
 -- Every diagnosis is a day or more before the start of the current hour, so it is inside a closed window
 INSERT INTO diagnoses (user_id, crop_code, photo_key, status, top1_code, top1_confidence, model_version,
