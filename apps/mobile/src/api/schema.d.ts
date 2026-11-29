@@ -1212,6 +1212,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/disease-map/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyDiseaseAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/disease-map/alerts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDiseaseAlert"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diseases": {
         parameters: {
             query?: never;
@@ -2268,6 +2300,43 @@ export interface components {
             status: "ok" | "low_confidence" | "unknown" | "crop_mismatch";
             top1: components["schemas"]["ClassScore"];
             top3: components["schemas"]["ClassScore"][];
+        };
+        DiseaseAlertView: {
+            /**
+             * Format: int32
+             * @description Farmers with the disease in the window
+             */
+            cases: number;
+            /**
+             * Format: int32
+             * @description Of them, farmers whose diagnosis an expert confirmed or corrected; null while fewer than minCases
+             */
+            confirmedCases?: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            cropCode: string;
+            diseaseCode: string;
+            diseaseName: string;
+            /**
+             * Format: double
+             * @description Cases over the cases of the previous window; null while the previous window had fewer farmers than minCases
+             */
+            growth?: number | null;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            regionId: number;
+            regionName: string;
+            /**
+             * Format: date-time
+             * @description End of the counted window, exclusive
+             */
+            windowEnd: string;
+            /**
+             * Format: date-time
+             * @description Start of the counted window, inclusive
+             */
+            windowStart: string;
         };
         DiseaseBody: {
             conditions?: {
@@ -5269,6 +5338,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DiseaseMapView"];
+                };
+            };
+        };
+    };
+    listMyDiseaseAlerts: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: {
+                "Accept-Language"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiseaseAlertView"][];
+                };
+            };
+        };
+    };
+    getDiseaseAlert: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: {
+                "Accept-Language"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiseaseAlertView"];
                 };
             };
         };

@@ -1581,6 +1581,61 @@
         "required" : [ "classesVersion", "createdAt", "crop", "descriptionReady", "id", "modelVersion", "photoUrl", "placeholder", "status", "top1", "top3" ],
         "type" : "object"
       },
+      "DiseaseAlertView" : {
+        "properties" : {
+          "cases" : {
+            "description" : "Farmers with the disease in the window",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "confirmedCases" : {
+            "description" : "Of them, farmers whose diagnosis an expert confirmed or corrected; null while fewer than minCases",
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "cropCode" : {
+            "type" : "string"
+          },
+          "diseaseCode" : {
+            "type" : "string"
+          },
+          "diseaseName" : {
+            "type" : "string"
+          },
+          "growth" : {
+            "description" : "Cases over the cases of the previous window; null while the previous window had fewer farmers than minCases",
+            "format" : "double",
+            "type" : [ "number", "null" ]
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "regionId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "regionName" : {
+            "type" : "string"
+          },
+          "windowEnd" : {
+            "description" : "End of the counted window, exclusive",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "windowStart" : {
+            "description" : "Start of the counted window, inclusive",
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "cases", "createdAt", "cropCode", "diseaseCode", "diseaseName", "id", "regionId", "regionName", "windowEnd", "windowStart" ],
+        "type" : "object"
+      },
       "DiseaseBody" : {
         "properties" : {
           "conditions" : {
@@ -6404,6 +6459,83 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/DiseaseMapView"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "disease-map-controller" ]
+      }
+    },
+    "/api/disease-map/alerts" : {
+      "get" : {
+        "operationId" : "listMyDiseaseAlerts",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Accept-Language",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DiseaseAlertView"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "disease-map-controller" ]
+      }
+    },
+    "/api/disease-map/alerts/{id}" : {
+      "get" : {
+        "operationId" : "getDiseaseAlert",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lang",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Accept-Language",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DiseaseAlertView"
                 }
               }
             },
