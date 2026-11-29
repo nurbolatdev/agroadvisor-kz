@@ -76,6 +76,18 @@ describe('disease map cache', () => {
     expect(map).toHaveBeenCalledTimes(2)
   })
 
+  it('does not let an earlier plain read overwrite a forced one that finished first', async () => {
+    const { cache, map } = setup()
+    let release: (value: DiseaseMap) => void = () => undefined
+    map.mockImplementationOnce(() => new Promise<DiseaseMap>((resolve) => (release = resolve)))
+    const slow = cache.get({ period: '7d' })
+    const forced = await cache.get({ period: '7d' }, { force: true })
+    release(aMap('slow'))
+    await slow
+    expect(await cache.get({ period: '7d' })).toBe(forced)
+    expect(map).toHaveBeenCalledTimes(2)
+  })
+
   it('passes a failure on and does not keep it', async () => {
     const { cache, map } = setup()
     map.mockRejectedValueOnce(new Error('down'))

@@ -37,7 +37,8 @@ export function createDiseaseMapCache(
       const request = api
         .map(query)
         .then((value) => {
-          kept.set(key, { value, at: now() })
+          // a slower plain read must not overwrite what a forced read has put there since
+          if (pending.get(key) === request) kept.set(key, { value, at: now() })
           return value
         })
         .finally(() => {
