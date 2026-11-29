@@ -84,10 +84,10 @@ public class DiseaseAlertService {
 
     private AlertView view(AlertRow row) {
         DiseaseRisk.Cell cell = risk.assess(row.cases(), row.confirmedCases(), row.previousCases());
-        // A cell below the limit cannot be an alert; if the limit was raised since, nothing small is shown
-        Integer confirmed = cell.confirmed();
+        // A cell below the limit cannot be an alert; if the limit was raised since, no small count is shown
+        int cases = cell.visible() ? cell.cases() : 0;
         return new AlertView(row.id(), row.regionId(), row.regionName(), row.diseaseCode(), row.diseaseName(),
-                row.cropCode(), row.cases(), confirmed, cell.growth(), row.windowStart(), row.windowEnd(),
+                row.cropCode(), cases, cell.confirmed(), cell.growth(), row.windowStart(), row.windowEnd(),
                 row.createdAt());
     }
 }

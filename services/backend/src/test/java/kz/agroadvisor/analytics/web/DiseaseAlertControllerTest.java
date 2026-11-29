@@ -142,6 +142,34 @@ class DiseaseAlertControllerTest {
     }
 
     @Test
+    void confirmedCasesAreHiddenWhileFewerThanTheLimit() throws Exception {
+        // 7 farmers, 2 of them confirmed: 2 is below the limit of 3, so it must not be shown
+        UUID alert = alert(profileRegion, 7, 2, 0, Instant.now());
+
+        mvc.perform(get("/api/disease-map/alerts/" + alert).header("Authorization", farmer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cases").value(7))
+                .andExpect(jsonPath("$.confirmedCases").value((Object) null));
+    }
+
+    @Test
+    void theSixtyFirstAskInAMinuteIsRefused() throws Exception {
+        // The limit counts per clock minute: do not let the 61 requests straddle a minute boundary
+        long second = Instant.now().getEpochSecond() % 60;
+        if (second > 40) {
+            Thread.sleep((61 - second) * 1000);
+        }
+        for (int i = 0; i < 60; i++) {
+            mvc.perform(get("/api/disease-map/alerts").header("Authorization", farmer)).andExpect(status().isOk());
+        }
+
+        mvc.perform(get("/api/disease-map/alerts").header("Authorization", farmer))
+                .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("rate_limited"));
+        mvc.perform(get("/api/disease-map/alerts").header("Authorization", tokenOf(Role.FARMER)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void anAgrochemistOpensAnAlertById() throws Exception {
         mvc.perform(get("/api/disease-map/alerts/" + otherAlert).header("Authorization", tokenOf(Role.AGROCHEMIST)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(otherAlert.toString()));
