@@ -35,7 +35,21 @@ class DiseaseRiskTest {
         assertThat(risk.assess(9, 2, 9).level()).isEqualTo(Level.MEDIUM);
         assertThat(risk.assess(10, 2, 10).level()).isEqualTo(Level.HIGH);
         assertThat(risk.assess(5, 2, 5).cases()).isEqualTo(5);
-        assertThat(risk.assess(5, 2, 5).confirmed()).isEqualTo(2);
+        assertThat(risk.assess(5, 3, 5).confirmed()).isEqualTo(3);
+    }
+
+    @Test
+    void fewerConfirmedFarmersThanTheLimitAreNotShown() {
+        assertThat(risk.assess(5, 2, 5).confirmed()).isNull();
+        assertThat(risk.assess(5, 0, 5).confirmed()).isNull();
+    }
+
+    @Test
+    void aHiddenPreviousWindowGivesTheSameAnswerWhateverTheSmallNumberWas() {
+        // The number before is hidden below the limit, so it must not change the outbreak flag
+        assertThat(risk.outbreak(5, 0)).isEqualTo(risk.outbreak(5, 1)).isEqualTo(risk.outbreak(5, 2)).isTrue();
+        var strictRisk = new DiseaseRisk(new kz.agroadvisor.analytics.config.DiseaseMapProperties(3, 10, 20, 5.0, null));
+        assertThat(strictRisk.outbreak(10, 1)).isEqualTo(strictRisk.outbreak(10, 2)).isTrue();
     }
 
     @Test
@@ -85,6 +99,9 @@ class DiseaseRiskTest {
         assertThatThrownBy(() -> new DiseaseMapProperties(3, 5, 4, 2.0, null))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new DiseaseMapProperties(3, 5, 10, 1.0, null))
+                .isInstanceOf(IllegalArgumentException.class);
+        // 5 farmers against a hidden previous window of 2 would be called an outbreak at x2.5, but the limit is x5
+        assertThatThrownBy(() -> new DiseaseMapProperties(3, 5, 10, 5.0, null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

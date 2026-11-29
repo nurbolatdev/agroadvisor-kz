@@ -36,6 +36,12 @@ public record DiseaseMapProperties(
         if (!(outbreakGrowth > 1)) {
             throw new IllegalArgumentException("app.disease-map.outbreak-growth must be greater than 1");
         }
+        // A previous window below min-cases is hidden and counts as any small number; with a smaller medium-cases an
+        // outbreak could be flagged at less than the growth limit
+        if (mediumCases < outbreakGrowth * (minCases - 1)) {
+            throw new IllegalArgumentException(
+                    "app.disease-map.medium-cases must be at least outbreak-growth times (min-cases - 1)");
+        }
         if (alerts == null) {
             alerts = new Alerts(true, Alerts.DEFAULT_CRON, Alerts.DEFAULT_COOLDOWN);
         }

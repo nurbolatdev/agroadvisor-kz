@@ -67,6 +67,15 @@ class DiseaseMapRepositoryTest {
     }
 
     @Test
+    void twoConfirmedDiagnosesOfOneFarmerAreOneConfirmedCase() {
+        UUID farmer = user(farmers);
+        review(diagnosis(farmer, "ok", BLIGHT, INSIDE, region), "confirmed", BLIGHT);
+        review(diagnosis(farmer, "ok", BLIGHT, INSIDE.plusSeconds(60), region), "confirmed", BLIGHT);
+
+        assertThat(disease(BLIGHT)).isEqualTo(new CaseCount(region, BLIGHT, 1, 1));
+    }
+
+    @Test
     void aLowConfidenceDiagnosisIsNotCountedWithoutAnExpert() {
         diagnosis(user(farmers), "low_confidence", BLIGHT, INSIDE, region);
 

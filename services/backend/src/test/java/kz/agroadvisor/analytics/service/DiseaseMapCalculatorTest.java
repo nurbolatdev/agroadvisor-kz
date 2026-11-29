@@ -148,7 +148,43 @@ class DiseaseMapCalculatorTest {
         assertThat(cell.topDiseaseCode()).isEqualTo(BLIGHT);
         assertThat(cell.level()).isEqualTo(DiseaseRisk.Level.MEDIUM);
         assertThat(cell.growth()).isEqualTo(1.0);
-        assertThat(cell.confirmedCases()).isEqualTo(1);
+        assertThat(cell.confirmedCases()).isNull();
+    }
+
+    @Test
+    void aDiseaseThatStaysAtTheSameLevelIsNoOutbreak() {
+        current(new CaseCount(1, null, 6, 0), new CaseCount(1, BLIGHT, 6, 0));
+        previous(new CaseCount(1, null, 6, 0), new CaseCount(1, BLIGHT, 6, 0));
+
+        RegionCell cell = of(compute(), 1);
+
+        assertThat(cell.outbreak()).isFalse();
+        assertThat(cell.level()).isEqualTo(DiseaseRisk.Level.MEDIUM);
+    }
+
+    @Test
+    void aDiseaseIsComparedWithItsOwnPreviousWindowNotWithAnotherDisease() {
+        // The other disease comes first by code in the previous window: a wrong match would see 1 farmer, not 5
+        current(new CaseCount(1, null, 6, 0), new CaseCount(1, BLIGHT, 6, 0));
+        previous(new CaseCount(1, null, 6, 0), new CaseCount(1, EARLY, 1, 0), new CaseCount(1, BLIGHT, 5, 0));
+
+        RegionCell cell = of(compute(), 1);
+
+        assertThat(cell.outbreak()).isFalse();
+        assertThat(cell.level()).isEqualTo(DiseaseRisk.Level.MEDIUM);
+    }
+
+    @Test
+    void theGrowthOfDifferentDiseasesTogetherIsNoOutbreak() {
+        // 5 farmers now against 2 before is x2.5 in all, but no single disease reaches 5
+        current(new CaseCount(1, null, 5, 0), new CaseCount(1, BLIGHT, 3, 0), new CaseCount(1, EARLY, 2, 0));
+        previous(new CaseCount(1, null, 2, 0), new CaseCount(1, BLIGHT, 1, 0), new CaseCount(1, EARLY, 1, 0));
+
+        RegionCell cell = of(compute(), 1);
+
+        assertThat(cell.outbreak()).isFalse();
+        assertThat(cell.level()).isEqualTo(DiseaseRisk.Level.MEDIUM);
+        assertThat(cell.topDiseaseCode()).isEqualTo(BLIGHT);
     }
 
     @Test
@@ -165,13 +201,34 @@ class DiseaseMapCalculatorTest {
     }
 
     @Test
+    void aHiddenCellDoesNotAddToTheNumberOfTheDisease() {
+        // 3 farmers in region 1 and 2 in region 2: the 2 must not show up as the difference with the map
+        current(new CaseCount(1, null, 4, 0), new CaseCount(1, BLIGHT, 3, 0), new CaseCount(1, EARLY, 1, 0),
+                new CaseCount(2, null, 3, 0), new CaseCount(2, BLIGHT, 2, 0), new CaseCount(2, EARLY, 1, 0));
+
+        assertThat(compute().diseases()).extracting(d -> d.code() + ":" + d.cases()).containsExactly(BLIGHT + ":3");
+    }
+
+    @Test
+    void aRegionWithoutACentreIsNotOnTheMapAndNotInTheNumbersOfTheDiseases() {
+        // Region 9 has no centre, so it is not among regionCentres(); its farmers must not appear in the list
+        current(new CaseCount(1, null, 3, 0), new CaseCount(1, BLIGHT, 3, 0),
+                new CaseCount(9, null, 5, 0), new CaseCount(9, BLIGHT, 5, 0));
+
+        MapResult result = compute();
+
+        assertThat(result.regions()).extracting(RegionCell::regionId).containsExactly(1L, 2L);
+        assertThat(result.diseases()).extracting(d -> d.code() + ":" + d.cases()).containsExactly(BLIGHT + ":3");
+    }
+
+    @Test
     void aDiseaseBelowThePrivacyLimitIsNotInTheList() {
         current(new CaseCount(1, null, 4, 0), new CaseCount(1, BLIGHT, 3, 0), new CaseCount(1, EARLY, 1, 0),
                 new CaseCount(2, null, 3, 0), new CaseCount(2, BLIGHT, 2, 0), new CaseCount(2, EARLY, 1, 0));
 
         MapResult result = compute();
 
-        assertThat(result.diseases()).extracting(d -> d.code() + ":" + d.cases()).containsExactly(BLIGHT + ":5");
+        assertThat(result.diseases()).extracting(d -> d.code() + ":" + d.cases()).containsExactly(BLIGHT + ":3");
     }
 
     @Test

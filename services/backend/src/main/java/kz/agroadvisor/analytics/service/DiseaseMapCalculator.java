@@ -58,7 +58,7 @@ public class DiseaseMapCalculator {
                              String topDiseaseCode) implements Serializable {
     }
 
-    /** A disease for the filter chips with the farmers counted over all regions. */
+    /** A disease for the filter chips with the farmers counted over the shown regions (hidden cells are not added). */
     public record DiseaseTotal(String code, int cases) implements Serializable {
     }
 
@@ -99,10 +99,12 @@ public class DiseaseMapCalculator {
         Counts previous = Counts.of(repository.counts(window.previousFrom(), window.from(), q.crop(), q.disease()));
 
         List<RegionCell> regions = new ArrayList<>();
+        java.util.Set<Long> shown = new java.util.HashSet<>();
         for (RegionCentre centre : repository.regionCentres()) {
             regions.add(cell(centre, current, previous));
+            shown.add(centre.id());
         }
-        return new MapResult(clock.instant(), regions, diseases(current));
+        return new MapResult(clock.instant(), regions, diseases(current, shown));
     }
 
     private RegionCell cell(RegionCentre centre, Counts current, Counts previous) {
@@ -131,15 +133,22 @@ public class DiseaseMapCalculator {
             }
         }
         String topCode = top != null && top.farmers() >= properties.minCases() ? top.diseaseCode() : null;
-        DiseaseRisk.Level level = outbreak ? DiseaseRisk.Level.HIGH : cell.level();
+        // The outbreak is the outbreak of one disease: the growth of the sum of different diseases is no outbreak
+        DiseaseRisk.Level level = outbreak ? DiseaseRisk.Level.HIGH : risk.levelByCases(all.farmers());
         return new RegionCell(centre.id(), centre.code(), centre.latitude(), centre.longitude(), level, cell.cases(),
-                cell.confirmed(), cell.growth(), outbreak || cell.outbreak(), topCode);
+                cell.confirmed(), cell.growth(), outbreak, topCode);
     }
 
-    private List<DiseaseTotal> diseases(Counts current) {
+    private List<DiseaseTotal> diseases(Counts current, java.util.Set<Long> shownRegions) {
         Map<String, Integer> totals = new HashMap<>();
-        current.byDisease.values().forEach(rows -> rows.forEach(r -> totals.merge(r.diseaseCode(), r.farmers(),
-                Integer::sum)));
+        // Only the cells that are shown on the map add up: a hidden cell would leak as the difference with the map
+        // of the disease, and a region without a centre is not on the map at all
+        current.byDisease.forEach((regionId, rows) -> {
+            if (shownRegions.contains(regionId)) {
+                rows.stream().filter(r -> r.farmers() >= properties.minCases())
+                        .forEach(r -> totals.merge(r.diseaseCode(), r.farmers(), Integer::sum));
+            }
+        });
         return totals.entrySet().stream()
                 .filter(e -> e.getValue() >= properties.minCases())
                 .map(e -> new DiseaseTotal(e.getKey(), e.getValue()))

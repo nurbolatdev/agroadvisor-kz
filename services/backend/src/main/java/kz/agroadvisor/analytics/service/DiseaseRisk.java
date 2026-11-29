@@ -39,25 +39,35 @@ public final class DiseaseRisk {
             return HIDDEN;
         }
         boolean outbreak = outbreak(cases, previous);
-        Level level;
-        if (outbreak || cases >= properties.highCases()) {
-            level = Level.HIGH;
-        } else if (cases >= properties.mediumCases()) {
-            level = Level.MEDIUM;
-        } else {
-            level = Level.LOW;
-        }
+        Level level = outbreak ? Level.HIGH : levelByCases(cases);
         Double growth = previous >= properties.minCases()
                 ? BigDecimal.valueOf((double) cases / previous).setScale(1, RoundingMode.HALF_UP).doubleValue()
                 : null;
-        return new Cell(true, cases, confirmed, growth, outbreak, level);
+        // Fewer confirmed farmers than the limit would be a small count in a visible cell
+        Integer confirmedShown = confirmed >= properties.minCases() ? confirmed : null;
+        return new Cell(true, cases, confirmedShown, growth, outbreak, level);
     }
 
-    /** An outbreak: at least {@code medium-cases} farmers and at least {@code outbreak-growth} times the previous window. */
+    /** The level by the number of farmers alone, without the growth: the outbreak is judged per disease. */
+    public Level levelByCases(int cases) {
+        if (cases >= properties.highCases()) {
+            return Level.HIGH;
+        }
+        if (cases >= properties.mediumCases()) {
+            return Level.MEDIUM;
+        }
+        return cases >= properties.minCases() ? Level.LOW : Level.NONE;
+    }
+
+    /**
+     * An outbreak: at least {@code medium-cases} farmers and at least {@code outbreak-growth} times the previous
+     * window. A hidden previous window (fewer than {@code min-cases}) counts as any small number, so the answer
+     * does not depend on which small number it was.
+     */
     public boolean outbreak(int cases, int previous) {
         if (cases < properties.mediumCases()) {
             return false;
         }
-        return previous == 0 || cases >= properties.outbreakGrowth() * previous;
+        return previous < properties.minCases() || cases >= properties.outbreakGrowth() * previous;
     }
 }
