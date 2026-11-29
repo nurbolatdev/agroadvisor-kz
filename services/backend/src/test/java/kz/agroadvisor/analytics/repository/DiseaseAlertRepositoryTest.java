@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -44,6 +45,7 @@ class DiseaseAlertRepositoryTest {
 
     private long region;
     private long otherRegion;
+    private final List<UUID> users = new ArrayList<>();
 
     @BeforeEach
     void ownRegions() {
@@ -53,6 +55,10 @@ class DiseaseAlertRepositoryTest {
 
     @AfterEach
     void cleanUp() {
+        for (UUID user : users) {
+            jdbc.update("DELETE FROM users WHERE id = ?", user);
+        }
+        users.clear();
         jdbc.update("DELETE FROM disease_alerts WHERE region_id IN (?, ?)", region, otherRegion);
         jdbc.update("DELETE FROM regions WHERE id IN (?, ?)", region, otherRegion);
     }
@@ -141,6 +147,101 @@ class DiseaseAlertRepositoryTest {
         }
         Boolean afterwards = tx.execute(status -> repository.tryLock());
         assertThat(afterwards).isTrue();
+    }
+
+    @Test
+    void aFarmerWithAFieldOfTheCropInTheRegionIsARecipient() {
+        UUID farmer = user("farmer", "active", null);
+        field(farmer, region, "potato");
+
+        assertThat(repository.recipients(region, "potato")).containsExactly(farmer);
+    }
+
+    @Test
+    void aFieldOfAnotherCropOrAnotherRegionIsNotEnough() {
+        UUID otherCrop = user("farmer", "active", null);
+        field(otherCrop, region, "tomato");
+        UUID otherPlace = user("farmer", "active", null);
+        field(otherPlace, otherRegion, "potato");
+
+        assertThat(repository.recipients(region, "potato")).isEmpty();
+    }
+
+    @Test
+    void theProfileRegionNeedsASubscriptionToTheCrop() {
+        UUID subscribed = user("farmer", "active", region);
+        subscribe(subscribed, "potato");
+        UUID plain = user("farmer", "active", region);
+        UUID wrongCrop = user("farmer", "active", region);
+        subscribe(wrongCrop, "tomato");
+        UUID elsewhere = user("farmer", "active", otherRegion);
+        subscribe(elsewhere, "potato");
+
+        assertThat(repository.recipients(region, "potato")).containsExactly(subscribed);
+        assertThat(plain).isNotNull();
+    }
+
+    @Test
+    void aBlockedFarmerAndAnAgrochemistAreNotRecipients() {
+        UUID blocked = user("farmer", "blocked", region);
+        subscribe(blocked, "potato");
+        field(blocked, region, "potato");
+        UUID agrochemist = user("agrochemist", "active", region);
+        subscribe(agrochemist, "potato");
+        field(agrochemist, region, "potato");
+
+        assertThat(repository.recipients(region, "potato")).isEmpty();
+    }
+
+    @Test
+    void aFarmerWithAFieldAndASubscriptionIsListedOnceInIdOrder() {
+        UUID both = user("farmer", "active", region);
+        field(both, region, "potato");
+        field(both, region, "potato");
+        subscribe(both, "potato");
+        UUID second = user("farmer", "active", null);
+        field(second, region, "potato");
+
+        assertThat(repository.recipients(region, "potato")).containsExactlyInAnyOrder(both, second)
+                .isSortedAccordingTo(UUID::compareTo);
+    }
+
+    @Test
+    void regionsOfUnitesTheProfileAndTheFieldRegions() {
+        UUID farmer = user("farmer", "active", region);
+        field(farmer, otherRegion, "potato");
+        field(farmer, otherRegion, "tomato");
+
+        assertThat(repository.regionsOf(farmer)).containsExactlyInAnyOrder(region, otherRegion);
+    }
+
+    @Test
+    void regionsOfIsEmptyWithoutProfileRegionAndFields() {
+        UUID farmer = user("farmer", "active", null);
+        field(farmer, null, "potato");
+
+        assertThat(repository.regionsOf(farmer)).isEmpty();
+        assertThat(repository.regionsOf(UUID.randomUUID())).isEmpty();
+    }
+
+    private UUID user(String role, String status, Long regionId) {
+        UUID id = jdbc.queryForObject("""
+                INSERT INTO users (email, password_hash, full_name, status, region_id)
+                VALUES (?, 'x', 'Alert recipient', ?, ?) RETURNING id""", UUID.class,
+                "da-" + UUID.randomUUID() + "@example.org", status, regionId);
+        jdbc.update("INSERT INTO user_roles (user_id, role_code) VALUES (?, ?)", id, role);
+        users.add(id);
+        return id;
+    }
+
+    private void field(UUID owner, Long regionId, String crop) {
+        jdbc.update("""
+                INSERT INTO fields (owner_id, name, crop_code, area_ha, area_unit, region_id)
+                VALUES (?, 'Field', ?, 1, 'ha', ?)""", owner, crop, regionId);
+    }
+
+    private void subscribe(UUID user, String crop) {
+        jdbc.update("INSERT INTO community_crop_subscriptions (user_id, crop_code) VALUES (?, ?)", user, crop);
     }
 
     private static void await(CountDownLatch latch) {

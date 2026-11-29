@@ -3,8 +3,10 @@ package kz.agroadvisor.analytics.repository;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -87,6 +89,34 @@ public class DiseaseAlertRepository {
                 (rs, i) -> new Alert(rs.getObject("id", UUID.class), rs.getTimestamp("created_at").toInstant()),
                 alert.regionId(), alert.diseaseCode(), alert.cropCode(), alert.cases(), alert.confirmedCases(),
                 alert.previousCases(), Timestamp.from(alert.windowStart()), Timestamp.from(alert.windowEnd()));
+    }
+
+    /**
+     * Active farmers to warn about an outbreak of a disease of {@code cropCode} in the region: those with a field
+     * of the crop there, and those whose profile region is it and who follow the crop in the community. Ordered
+     * by id, each user once.
+     */
+    public List<UUID> recipients(long regionId, String cropCode) {
+        return jdbc.queryForList("""
+                SELECT u.id
+                FROM users u
+                WHERE u.status = 'active'
+                  AND EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role_code = 'farmer')
+                  AND (EXISTS (SELECT 1 FROM fields f
+                               WHERE f.owner_id = u.id AND f.region_id = ? AND f.crop_code = ?)
+                       OR (u.region_id = ?
+                           AND EXISTS (SELECT 1 FROM community_crop_subscriptions s
+                                       WHERE s.user_id = u.id AND s.crop_code = ?)))
+                ORDER BY u.id""", UUID.class, regionId, cropCode, regionId, cropCode);
+    }
+
+    /** Regions that concern the user: the profile region and the regions of the fields; none is {@code null}. */
+    public Set<Long> regionsOf(UUID user) {
+        return new HashSet<>(jdbc.queryForList("""
+                SELECT region_id FROM users WHERE id = ? AND region_id IS NOT NULL
+                UNION
+                SELECT region_id FROM fields WHERE owner_id = ? AND region_id IS NOT NULL""", Long.class, user,
+                user));
     }
 
     public Optional<AlertRow> find(UUID id, String lang) {
