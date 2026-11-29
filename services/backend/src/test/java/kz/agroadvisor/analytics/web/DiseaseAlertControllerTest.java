@@ -153,6 +153,24 @@ class DiseaseAlertControllerTest {
     }
 
     @Test
+    void anAlertBelowTheLimitShowsNoNumberAndOneAtTheLimitIsShownAsIs() throws Exception {
+        // Below k = 3 (as if the limit was raised after the alert): no count, no growth, no confirmed count
+        UUID hidden = alert(profileRegion, 2, 2, 0, Instant.now());
+        mvc.perform(get("/api/disease-map/alerts/" + hidden).header("Authorization", farmer))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cases").value(0))
+                .andExpect(jsonPath("$.growth").value((Object) null))
+                .andExpect(jsonPath("$.confirmedCases").value((Object) null));
+
+        // At the limit the values are given as they are: 3 farmers, all confirmed, 3 before (x1.0)
+        UUID shown = alert(profileRegion, 3, 3, 3, Instant.now());
+        mvc.perform(get("/api/disease-map/alerts/" + shown).header("Authorization", farmer))
+                .andExpect(jsonPath("$.cases").value(3))
+                .andExpect(jsonPath("$.growth").value(1.0))
+                .andExpect(jsonPath("$.confirmedCases").value(3));
+    }
+
+    @Test
     void theSixtyFirstAskInAMinuteIsRefused() throws Exception {
         // The limit counts per clock minute: do not let the 61 requests straddle a minute boundary
         long second = Instant.now().getEpochSecond() % 60;

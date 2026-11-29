@@ -64,6 +64,18 @@ class DiseaseAlertsMigrationTest {
     }
 
     @Test
+    void anOutbreakNotificationHasNoOtherReferenceEvenOneAtATime() {
+        UUID user = insertUser("+77050000005");
+        UUID alert = insertDiseaseAndAlert();
+        // The check is evaluated before the foreign keys, so unknown ids are enough: the error must name the check
+        assertCheckRejected("answer_id", user, alert);
+        assertCheckRejected("consultation_id", user, alert);
+        assertCheckRejected("message_id", user, alert);
+        assertCheckRejected("diagnosis_id", user, alert);
+        assertCheckRejected("question_id", user, alert);
+    }
+
+    @Test
     void otherNotificationTypesCannotPointToAnAlert() {
         UUID user = insertUser("+77050000002");
         UUID alert = insertDiseaseAndAlert();
@@ -113,7 +125,10 @@ class DiseaseAlertsMigrationTest {
         assertThat(jdbc.queryForList(
                 "SELECT indexname FROM pg_indexes WHERE tablename IN ('disease_alerts', 'notifications')",
                 String.class))
-                .contains("disease_alerts_region_disease_idx", "notifications_alert_idx");
+                .contains("disease_alerts_region_disease_idx", "disease_alerts_created_idx",
+                        "notifications_alert_idx");
+        assertThat(jdbc.queryForList("SELECT indexname FROM pg_indexes WHERE tablename = 'fields'", String.class))
+                .contains("fields_region_crop_idx");
     }
 
     private void insertDisease() {
@@ -158,6 +173,16 @@ class DiseaseAlertsMigrationTest {
                 INSERT INTO notifications (recipient_id, type, alert_id, question_id)
                 VALUES (?, 'disease_outbreak', ?, ?)
                 """, recipient, alert, question);
+    }
+
+    /** An outbreak notification with one extra reference column set to a random id is refused by the type check. */
+    private void assertCheckRejected(String column, UUID user, UUID alert) {
+        jdbc.execute("SAVEPOINT rejected");
+        assertThatThrownBy(() -> jdbc.update("INSERT INTO notifications (recipient_id, type, alert_id, " + column
+                + ") VALUES (?, 'disease_outbreak', ?, ?)", user, alert, UUID.randomUUID()))
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("notifications_refs_match_type");
+        jdbc.execute("ROLLBACK TO SAVEPOINT rejected");
     }
 
     /** The test runs in one transaction, so a rejected statement is rolled back to a savepoint. */
