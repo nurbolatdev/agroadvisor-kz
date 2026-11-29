@@ -492,6 +492,7 @@ export const kk: Translation = {
   diseaseMap: {
     title: 'Аурулар картасы',
     unavailable: 'Бөлім қолжетімсіз',
+    filters: { all: 'Барлық аурулар', period: { '7d': '7 күн', '30d': '30 күн' } },
     errors: {
       network: 'Сервермен байланыс жоқ. Интернетті тексеріңіз',
       rateLimited: 'Сұраныс тым көп. Бір минут күте тұрыңыз',

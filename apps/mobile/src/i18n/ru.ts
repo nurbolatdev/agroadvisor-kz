@@ -495,6 +495,7 @@ export const ru = {
   diseaseMap: {
     title: 'Карта болезней',
     unavailable: 'Раздел недоступен',
+    filters: { all: 'Все болезни', period: { '7d': '7 дней', '30d': '30 дней' } },
     errors: {
       network: 'Нет связи с сервером. Проверьте интернет',
       rateLimited: 'Слишком много запросов. Подождите минуту',

@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
+import type { DiseaseMapPeriod } from '@/api/diseaseMap'
 import { BackHeader } from '@/components/ui'
 import { isFeatureEnabled } from '@/features/access/featureAccess'
 import { useProfile } from '@/services'
 import { colors } from '@/theme/tokens'
 
 import { DiseaseMap } from './DiseaseMap'
+import { DiseaseMapFilters, DiseaseMapNotice } from './DiseaseMapFilters'
 import { DiseaseMapStatus } from './DiseaseMapStatus'
 import { COUNTRY_CENTER, COUNTRY_ZOOM, REGION_ZOOM } from './helpers'
 import { useDiseaseMap, type DiseaseMapState } from './useDiseaseMap'
@@ -19,7 +21,9 @@ export function DiseaseMapScreen() {
   const { t } = useTranslation()
   const router = useRouter()
   const enabled = isFeatureEnabled('diseaseMap')
-  const { state, reload } = useDiseaseMap({ period: '7d', disease: null })
+  const [period, setPeriod] = useState<DiseaseMapPeriod>('7d')
+  const [chosen, setChosen] = useState<{ code: string; name: string } | null>(null)
+  const { state, reload } = useDiseaseMap({ period, disease: chosen?.code ?? null })
   const regionId = useProfile((s) => s.me?.regionId ?? null)
   const phase = useProfile((s) => s.phase)
   const load = useProfile((s) => s.load)
@@ -49,15 +53,29 @@ export function DiseaseMapScreen() {
         backLabel={t('common.back')}
         onBack={() => router.back()}
       />
-      <DiseaseMap
-        regions={shown.map.regions}
-        selectedId={selectedId}
-        focus={null}
-        initial={initial}
-        onSelect={setSelectedId}
-      />
+      <View style={styles.map}>
+        <DiseaseMap
+          regions={shown.map.regions}
+          selectedId={selectedId}
+          focus={null}
+          initial={initial}
+          onSelect={setSelectedId}
+        />
+        <DiseaseMapFilters
+          period={period}
+          disease={chosen?.code ?? null}
+          diseaseName={chosen?.name ?? null}
+          diseases={shown.map.diseases}
+          onDisease={setChosen}
+          onTogglePeriod={() => setPeriod((p) => (p === '7d' ? '30d' : '7d'))}
+        />
+        <DiseaseMapNotice refreshing={shown.refreshing} failed={shown.failed} onRetry={reload} />
+      </View>
     </View>
   )
 }
 
-const styles = StyleSheet.create({ screen: { flex: 1, backgroundColor: colors.bg } })
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  map: { flex: 1 },
+})
