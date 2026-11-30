@@ -78,7 +78,7 @@ export function MissingDocumentScreen({
         />
       ) : null}
       <View style={styles.notice}>
-        <Clock size={sizes.icon} color={colors.warning} />
+        <Clock size={sizes.icon} color={colors.warningStrong} />
         <View style={styles.noticeTexts}>
           <AppText variant="h2">{title}</AppText>
           <AppText variant="small" color={colors.textMuted}>

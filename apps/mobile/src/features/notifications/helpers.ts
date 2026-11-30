@@ -50,12 +50,12 @@ const LOOKS: Record<NotificationType, NotificationLook> = {
   },
   verification_documents_requested: {
     icon: FileText,
-    color: colors.warning,
+    color: colors.warningStrong,
     background: colors.warningSoft,
   },
   diagnosis_reviewed: {
     icon: ClipboardCheck,
-    color: colors.warning,
+    color: colors.warningStrong,
     background: colors.warningSoft,
   },
   community_answer: {

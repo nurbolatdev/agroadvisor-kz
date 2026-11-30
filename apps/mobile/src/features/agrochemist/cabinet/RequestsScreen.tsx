@@ -160,7 +160,7 @@ function Pending({
     <>
       <Notice
         tone="warning"
-        icon={<Clock size={sizes.icon} color={colors.warning} />}
+        icon={<Clock size={sizes.icon} color={colors.warningStrong} />}
         title={t('agrochemist.cabinet.pending.title')}
       >
         <AppText variant="small" color={colors.textMuted}>
@@ -252,7 +252,12 @@ function NeedsDocument({ view, onUpload }: { view: VerificationView; onUpload: (
     <>
       <Notice
         tone={rejected ? 'danger' : 'warning'}
-        icon={<TriangleAlert size={sizes.icon} color={rejected ? colors.danger : colors.warning} />}
+        icon={
+          <TriangleAlert
+            size={sizes.icon}
+            color={rejected ? colors.danger : colors.warningStrong}
+          />
+        }
         title={t(`agrochemist.status.${id}.title`)}
       >
         <AppText variant="small" color={colors.textMuted}>
@@ -311,12 +316,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   markDone: { borderColor: colors.primary, backgroundColor: colors.primary },
-  markCurrent: { borderColor: colors.warning },
+  markCurrent: { borderColor: colors.warningStrong },
   dot: {
     width: spacing.sm,
     height: spacing.sm,
     borderRadius: radii.pill,
-    backgroundColor: colors.warning,
+    backgroundColor: colors.warningStrong,
   },
   bold: { fontFamily: fonts.semibold },
 })
