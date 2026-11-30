@@ -107,6 +107,49 @@ describe('disease catalog', () => {
       await expect(make().detail('a')).rejects.toBeInstanceOf(NetworkError)
     })
 
+    it('ignores a saved value that is corrupt or of an old shape', async () => {
+      const { make, get, list, data } = withStorage()
+      get.mockRejectedValue(new NetworkError())
+      list.mockRejectedValue(new NetworkError())
+      const envelope = (value: unknown) => JSON.stringify({ savedAt: 1, data: value })
+
+      data.set('diseases.v1.detail.ru.a', '{not json')
+      await expect(make().detail('a')).rejects.toBeInstanceOf(NetworkError)
+      data.set('diseases.v1.detail.ru.a', envelope({ code: 'a', name: 'a' }))
+      await expect(make().detail('a')).rejects.toBeInstanceOf(NetworkError)
+      data.set('diseases.v1.list.ru.tomato', envelope({ not: 'a list' }))
+      await expect(make().list('tomato')).rejects.toBeInstanceOf(NetworkError)
+    })
+
+    it('keeps the time of saving and a version in the key', async () => {
+      const { make, data } = withStorage()
+      await make().detail('a')
+      const saved = JSON.parse(data.get('diseases.v1.detail.ru.a')!)
+      expect(typeof saved.savedAt).toBe('number')
+      expect(saved.data).toEqual(detail('a'))
+    })
+
+    it('asks the server again once the network is back, the saved copy is not pinned', async () => {
+      const { make, get } = withStorage()
+      await make().detail('a')
+      const catalog = make()
+      get.mockRejectedValueOnce(new NetworkError())
+      await catalog.detail('a')
+      get.mockClear()
+      await catalog.detail('a')
+      expect(get).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not replace an answer of the server for the list either, and isolates languages', async () => {
+      const { make, list, setLanguage } = withStorage()
+      await make().list('tomato')
+      list.mockRejectedValue(new ApiError(500, 'oops', 'down'))
+      await expect(make().list('tomato')).rejects.toBeInstanceOf(ApiError)
+      list.mockRejectedValue(new NetworkError())
+      setLanguage('kk')
+      await expect(make().list('tomato')).rejects.toBeInstanceOf(NetworkError)
+    })
+
     it('survives a storage that fails', async () => {
       const get = jest.fn(async (code: string, _lang: Language) => detail(code))
       const store = {

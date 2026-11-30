@@ -6,7 +6,8 @@ import type { Language } from '@/i18n'
 // the app, and the cache is dropped when that language changes, so the farmer never sees a card in the
 // old language. A failed request is not remembered: the next ask tries again. The caller decides what to
 // show when the request fails; a failure here must never take the diagnosis away from the screen.
-// With a storage the last answers also stay on the phone and are given when there is no network.
+// With a storage the last answers also stay on the phone and are given when there is no network; such an
+// answer is not remembered in memory, so the next ask after the network is back gets a fresh one.
 export type DiseaseCatalog = {
   detail: (code: string) => Promise<DiseaseDetail>
   list: (crop?: string) => Promise<DiseaseSummary[]>
@@ -19,22 +20,50 @@ export type CatalogStorage = {
   set: (key: string, value: string) => void
 }
 
+// The version is part of the key: a new shape of the data in a later app takes a new version, and the
+// old copies are simply never read.
+const KEY_PREFIX = 'diseases.v1'
+
+type Saved<T> = { savedAt: number; data: T }
+type Loaded<T> = { value: T; fromCopy: boolean }
+
+function isDetail(value: unknown): value is DiseaseDetail {
+  const detail = value as Partial<DiseaseDetail> | null
+  return (
+    typeof detail?.disease?.code === 'string' &&
+    typeof detail.disease.kind === 'string' &&
+    Array.isArray(detail.treatments)
+  )
+}
+
+function isList(value: unknown): value is DiseaseSummary[] {
+  return Array.isArray(value)
+}
+
 // The saved copy is used only when there is no network: a farmer in the field still opens a card he has
-// seen. An answer of the server (even an error) is never replaced by the copy.
-function readSaved<T>(store: CatalogStorage | undefined, key: string): T | null {
+// seen. An answer of the server (even an error) is never replaced by the copy. A copy of a wrong shape
+// is the same as no copy.
+function readSaved<T>(
+  store: CatalogStorage | undefined,
+  key: string,
+  isValid: (value: unknown) => value is T,
+): T | null {
   if (!store) return null
   try {
     const raw = store.getString(key)
-    return raw ? (JSON.parse(raw) as T) : null
+    if (!raw) return null
+    const saved = JSON.parse(raw) as Partial<Saved<unknown>> | null
+    return saved && isValid(saved.data) ? saved.data : null
   } catch {
     return null
   }
 }
 
-function save(store: CatalogStorage | undefined, key: string, value: unknown): void {
+function save(store: CatalogStorage | undefined, key: string, data: unknown): void {
   if (!store) return
   try {
-    store.set(key, JSON.stringify(value))
+    const saved: Saved<unknown> = { savedAt: Date.now(), data }
+    store.set(key, JSON.stringify(saved))
   } catch {
     // an unwritable storage means no copy, not a failure of the screen
   }
@@ -46,15 +75,19 @@ export function createDiseaseCatalog(
   store?: CatalogStorage,
 ): DiseaseCatalog {
   // loads from the server, keeps the answer on the phone; with no network gives the saved copy if any
-  async function loadOrSaved<T>(key: string, load: () => Promise<T>): Promise<T> {
+  async function loadOrSaved<T>(
+    key: string,
+    load: () => Promise<T>,
+    isValid: (value: unknown) => value is T,
+  ): Promise<Loaded<T>> {
     try {
       const fresh = await load()
       save(store, key, fresh)
-      return fresh
+      return { value: fresh, fromCopy: false }
     } catch (error) {
       if (error instanceof NetworkError) {
-        const saved = readSaved<T>(store, key)
-        if (saved !== null) return saved
+        const saved = readSaved(store, key, isValid)
+        if (saved !== null) return { value: saved, fromCopy: true }
       }
       throw error
     }
@@ -74,14 +107,23 @@ export function createDiseaseCatalog(
     return lang
   }
 
-  function remember<T>(cache: Map<string, Promise<T>>, key: string, load: () => Promise<T>) {
+  // a failed request and an answer from the saved copy are both forgotten, so the next ask tries again
+  function remember<T>(
+    cache: Map<string, Promise<T>>,
+    key: string,
+    load: () => Promise<Loaded<T>>,
+  ) {
     const cached = cache.get(key)
     if (cached) return cached
-    const request = load()
+    const loading = load()
+    const request = loading.then((loaded) => loaded.value)
     cache.set(key, request)
-    request.catch(() => {
+    const forget = () => {
       if (cache.get(key) === request) cache.delete(key)
-    })
+    }
+    loading.then((loaded) => {
+      if (loaded.fromCopy) forget()
+    }, forget)
     return request
   }
 
@@ -89,13 +131,17 @@ export function createDiseaseCatalog(
     detail: (code) => {
       const lang = syncLanguage()
       return remember(details, code, () =>
-        loadOrSaved(`diseases.detail.${lang}.${code}`, () => api.get(code, lang)),
+        loadOrSaved(`${KEY_PREFIX}.detail.${lang}.${code}`, () => api.get(code, lang), isDetail),
       )
     },
     list: (crop) => {
       const lang = syncLanguage()
       return remember(lists, crop ?? '', () =>
-        loadOrSaved(`diseases.list.${lang}.${crop ?? ''}`, () => api.list({ crop, lang })),
+        loadOrSaved(
+          `${KEY_PREFIX}.list.${lang}.${crop ?? ''}`,
+          () => api.list({ crop, lang }),
+          isList,
+        ),
       )
     },
   }
