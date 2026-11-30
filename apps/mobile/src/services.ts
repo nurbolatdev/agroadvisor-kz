@@ -240,6 +240,7 @@ export const regionsApi = API_MODE === 'mock' ? createMockRegionsApi() : createR
 export const diseaseCatalog = createDiseaseCatalog(
   diseaseApi,
   () => useSettings.getState().language,
+  storage,
 )
 
 // The offline queue belongs to the signed-in user: another farmer on the same phone does not see it.
