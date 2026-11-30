@@ -144,10 +144,20 @@ describe('circlePaint', () => {
     '#46564B',
   ]
 
-  it('colours the circle and its outline by level', () => {
+  it('colours the circle by level and outlines the yellow levels darker', () => {
     const paint = circlePaint(null)
     expect(paint['circle-color']).toEqual(match)
-    expect(paint['circle-stroke-color']).toEqual(match)
+    expect(paint['circle-stroke-color']).toEqual([
+      'match',
+      ['get', 'level'],
+      'high',
+      '#B0412A',
+      'medium',
+      '#8A5A00',
+      'low',
+      '#8A5A00',
+      '#46564B',
+    ])
     expect(paint['circle-opacity']).toBe(0.35)
   })
 

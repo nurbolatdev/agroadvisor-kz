@@ -15,7 +15,7 @@ import type { MapRegion } from '@/api/diseaseMap'
 import { type GeoPoint, MAP_STYLE, toLngLat } from '@/lib/map'
 import { colors, fonts, radii, sizes, spacing, typography } from '@/theme/tokens'
 
-import { circlePaint, RISK_COLORS, regionLabel, toFeatureCollection } from './helpers'
+import { circlePaint, RISK_STROKE, regionLabel, toFeatureCollection } from './helpers'
 
 const FLY_DURATION_MS = 600
 
@@ -57,7 +57,7 @@ export function DiseaseMap({ regions, selectedId, focus, initial, onSelect }: Pr
         <Layer id="disease-regions-circle" type="circle" paint={circlePaint(selectedId)} />
       </GeoJSONSource>
       {regions.map((region) => {
-        const color = RISK_COLORS[region.level]
+        const color = RISK_STROKE[region.level]
         const hidden = typeof region.cases !== 'number'
         const label = hidden
           ? t('diseaseMap.region.hidden', { name: region.name })
