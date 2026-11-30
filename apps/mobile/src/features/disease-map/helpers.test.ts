@@ -11,6 +11,7 @@ import {
   growthLabel,
   pickAlert,
   RISK_COLORS,
+  RISK_STROKE,
   regionLabel,
   shortRegionName,
   toFeatureCollection,
@@ -127,6 +128,17 @@ describe('RISK_COLORS', () => {
       medium: '#F0A03C',
       low: '#E3A82B',
       none: '#46564B',
+    })
+  })
+})
+
+describe('RISK_STROKE', () => {
+  it('outlines the yellow levels with the darker warning and keeps the others', () => {
+    expect(RISK_STROKE).toEqual({
+      high: colors.danger,
+      medium: colors.warningStrong,
+      low: colors.warningStrong,
+      none: colors.textMuted,
     })
   })
 })
