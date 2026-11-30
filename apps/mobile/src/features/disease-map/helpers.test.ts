@@ -11,6 +11,7 @@ import {
   growthLabel,
   pickAlert,
   RISK_COLORS,
+  RISK_STROKE,
   regionLabel,
   shortRegionName,
   toFeatureCollection,
@@ -131,6 +132,17 @@ describe('RISK_COLORS', () => {
   })
 })
 
+describe('RISK_STROKE', () => {
+  it('outlines the yellow levels with the darker warning and keeps the others', () => {
+    expect(RISK_STROKE).toEqual({
+      high: colors.danger,
+      medium: colors.warningStrong,
+      low: colors.warningStrong,
+      none: colors.textMuted,
+    })
+  })
+})
+
 describe('circlePaint', () => {
   const match = [
     'match',
@@ -144,10 +156,20 @@ describe('circlePaint', () => {
     '#46564B',
   ]
 
-  it('colours the circle and its outline by level', () => {
+  it('colours the circle by level and outlines the yellow levels darker', () => {
     const paint = circlePaint(null)
     expect(paint['circle-color']).toEqual(match)
-    expect(paint['circle-stroke-color']).toEqual(match)
+    expect(paint['circle-stroke-color']).toEqual([
+      'match',
+      ['get', 'level'],
+      'high',
+      '#B0412A',
+      'medium',
+      '#8A5A00',
+      'low',
+      '#8A5A00',
+      '#46564B',
+    ])
     expect(paint['circle-opacity']).toBe(0.35)
   })
 

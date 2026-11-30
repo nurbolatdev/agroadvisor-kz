@@ -11,6 +11,8 @@ export const colors = {
   border: '#DCE3DC',
   warning: '#E3A82B',
   warningSoft: '#FBEFD2',
+  // warning for icons, borders and dots: 5.2:1 on warningSoft and 5.9:1 on white (the plain warning is 2:1)
+  warningStrong: '#8A5A00',
   danger: '#B0412A',
   dangerSoft: '#FBE7E1',
   info: '#2A6592',

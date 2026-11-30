@@ -122,7 +122,7 @@ function Now({ weather }: { weather: Weather }) {
   const Icon = SKY_ICON[sky]
   return (
     <View style={styles.card}>
-      <Icon size={sizes.iconLg} color={colors.warning} />
+      <Icon size={sizes.iconLg} color={colors.warningStrong} />
       <View style={styles.nowText}>
         <AppText variant="display">{degrees(current.temperatureC)}</AppText>
         <AppText variant="small" color={colors.textMuted}>

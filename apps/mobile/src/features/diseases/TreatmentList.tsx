@@ -15,7 +15,7 @@ export function SafetyNotice({ placeholder = false }: { placeholder?: boolean })
   const { t } = useTranslation()
   return (
     <View style={styles.notice}>
-      <TriangleAlert size={sizes.icon} color={colors.warning} />
+      <TriangleAlert size={sizes.icon} color={colors.warningStrong} />
       <View style={styles.noticeText}>
         <AppText variant="small">{t('diagnosis.treatment.safety')}</AppText>
         {placeholder ? (

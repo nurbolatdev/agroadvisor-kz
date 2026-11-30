@@ -23,28 +23,36 @@ export const RISK_COLORS: Record<RiskLevel, string> = {
   none: colors.textMuted,
 }
 
+// The outline of the circles and legend swatches: the yellow fills are 2:1 on the map, so their outline is darker (3:1 and more)
+export const RISK_STROKE: Record<RiskLevel, string> = {
+  high: colors.danger,
+  medium: colors.warningStrong,
+  low: colors.warningStrong,
+  none: colors.textMuted,
+}
+
 // the number of farmers from which a circle has the largest radius
 export const FULL_CASES = 20
 const NO_REGION = -1
 
 type CirclePaint = NonNullable<CircleLayerSpecification['paint']>
 
-const levelColor = (): CirclePaint['circle-color'] => [
+const levelColor = (colorsByLevel: Record<RiskLevel, string>): CirclePaint['circle-color'] => [
   'match',
   ['get', 'level'],
   'high',
-  RISK_COLORS.high,
+  colorsByLevel.high,
   'medium',
-  RISK_COLORS.medium,
+  colorsByLevel.medium,
   'low',
-  RISK_COLORS.low,
-  RISK_COLORS.none,
+  colorsByLevel.low,
+  colorsByLevel.none,
 ]
 
 // The paint of the circle layer: colour by level, radius by farmers, a thicker outline on the chosen region
 export function circlePaint(selectedId: number | null): CirclePaint {
   return {
-    'circle-color': levelColor(),
+    'circle-color': levelColor(RISK_COLORS),
     'circle-opacity': 0.35,
     // the tokens are diameters, the layer wants a radius
     'circle-radius': [
@@ -56,7 +64,7 @@ export function circlePaint(selectedId: number | null): CirclePaint {
       FULL_CASES,
       sizes.riskCircleMax / 2,
     ],
-    'circle-stroke-color': levelColor(),
+    'circle-stroke-color': levelColor(RISK_STROKE),
     'circle-stroke-width': [
       'case',
       ['==', ['get', 'regionId'], selectedId ?? NO_REGION],
