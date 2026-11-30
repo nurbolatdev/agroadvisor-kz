@@ -240,6 +240,8 @@ export const regionsApi = API_MODE === 'mock' ? createMockRegionsApi() : createR
 export const diseaseCatalog = createDiseaseCatalog(
   diseaseApi,
   () => useSettings.getState().language,
+  // the mock answers are not kept: on a phone that switches to the real API they would look real
+  API_MODE === 'mock' ? undefined : storage,
 )
 
 // The offline queue belongs to the signed-in user: another farmer on the same phone does not see it.
