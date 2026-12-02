@@ -109,6 +109,7 @@ export const en: Translation = {
     title: 'Home',
     scaffoldReady: 'The app scaffold is ready',
     fields: 'My fields',
+    fieldsAll: 'All',
     weather: { today: 'Today · {{sky}}', noRain: 'no rain' },
     tiles: {
       agrochemists: 'Agrochemists',

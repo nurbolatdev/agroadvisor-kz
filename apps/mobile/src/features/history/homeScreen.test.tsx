@@ -26,6 +26,14 @@ jest.mock(
 )
 // the fields of the farmer (the tips tile leads to the weather of the first one with a point)
 const mockWeatherGet = jest.fn()
+const fieldOf = (id: string, extra: object = {}) => ({
+  id,
+  name: `Field ${id}`,
+  crop: 'wheat',
+  area: 10,
+  areaUnit: 'ha',
+  ...extra,
+})
 const mockLoadFields = jest.fn()
 const mockFields = { state: { status: 'loading' } as unknown }
 jest.mock('@/features/fields/useFields', () => ({
@@ -174,7 +182,7 @@ describe('home screen', () => {
   })
 
   it('leads the tips to the fields while no field has a point on the map', async () => {
-    mockFields.state = { status: 'ready', items: [{ id: 'f1', name: 'A' }], failed: false }
+    mockFields.state = { status: 'ready', items: [fieldOf('f1')], failed: false }
     mockApi.list.mockResolvedValue([])
     await render(<HomeScreen />)
 
@@ -187,10 +195,7 @@ describe('home screen', () => {
   it('leads the tips to the weather of the first field that has a point', async () => {
     mockFields.state = {
       status: 'ready',
-      items: [
-        { id: 'f1', name: 'A' },
-        { id: 'f2', name: 'B', location: { latitude: 51, longitude: 71 } },
-      ],
+      items: [fieldOf('f1'), fieldOf('f2', { location: { latitude: 51, longitude: 71 } })],
       failed: false,
     }
     mockApi.list.mockResolvedValue([])
@@ -204,7 +209,7 @@ describe('home screen', () => {
   it('draws the weather card of the first field with a point and opens its weather', async () => {
     mockFields.state = {
       status: 'ready',
-      items: [{ id: 'f2', name: 'B', location: { latitude: 51, longitude: 71 } }],
+      items: [fieldOf('f2', { location: { latitude: 51, longitude: 71 } })],
       failed: false,
     }
     mockWeatherGet.mockResolvedValue({
@@ -225,6 +230,35 @@ describe('home screen', () => {
 
     expect(mockWeatherGet).toHaveBeenCalledWith({ latitude: 51, longitude: 71 })
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/weather', params: { fieldId: 'f2' } })
+  })
+
+  it('lists the fields once they are read and opens one, all of them, or a new one', async () => {
+    mockFields.state = { status: 'ready', items: [fieldOf('f1')], failed: false }
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Wheat, 10 ha/ }))
+    await fireEvent.press(screen.getByRole('button', { name: 'All' }))
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/fields/[id]', params: { id: 'f1' } })
+    expect(mockPush).toHaveBeenCalledWith('/fields')
+  })
+
+  it('offers to add the first field when there are none', async () => {
+    mockFields.state = { status: 'ready', items: [], failed: false }
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a field' }))
+
+    expect(mockPush).toHaveBeenCalledWith('/fields/new')
+  })
+
+  it('draws no block of fields while they load', async () => {
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    expect(screen.queryByText('My fields')).toBeNull()
   })
 
   it('draws no weather card without a field that has a point', async () => {

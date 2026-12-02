@@ -110,6 +110,7 @@ export const kk: Translation = {
     title: 'Басты бет',
     scaffoldReady: 'Қосымша каркасы дайын',
     fields: 'Менің алқаптарым',
+    fieldsAll: 'Барлығы',
     weather: { today: 'Бүгін · {{sky}}', noRain: 'жаңбыр жоқ' },
     tiles: {
       agrochemists: 'Агрохимиктер',

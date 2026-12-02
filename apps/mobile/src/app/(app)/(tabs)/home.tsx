@@ -17,6 +17,7 @@ import { hasAgrochemistRole } from '@/features/access/roles'
 import { useFields } from '@/features/fields/useFields'
 import { HeroCard } from '@/features/home/HeroCard'
 import { HomeHeader } from '@/features/home/HomeHeader'
+import { MyFields } from '@/features/home/MyFields'
 import { useHomeWeather } from '@/features/home/useHomeWeather'
 import { WeatherCard } from '@/features/home/WeatherCard'
 import { HistoryLine } from '@/features/history/HistoryLine'
@@ -164,6 +165,18 @@ function FarmerHome() {
           <Tile key={key} size="small" {...tile} />
         ))}
       </View>
+
+      {/* the fields once they are read; while they load, or when they cannot be read, the block is not drawn */}
+      {isFeatureEnabled('fields') && fieldsState.status === 'ready' ? (
+        <View style={styles.section}>
+          <MyFields
+            fields={fieldsState.items}
+            onOpenAll={() => router.push('/fields')}
+            onOpenField={(id) => router.push({ pathname: '/fields/[id]', params: { id } })}
+            onAdd={() => router.push('/fields/new')}
+          />
+        </View>
+      ) : null}
 
       {/* Only when there is something to show: with no diagnoses the home screen is the card alone */}
       {recent.length > 0 ? (
