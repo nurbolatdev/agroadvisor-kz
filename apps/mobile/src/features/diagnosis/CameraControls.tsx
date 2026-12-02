@@ -25,7 +25,7 @@ export function RoundButton({ icon: Icon, label, selected, onPress }: RoundProps
       accessibilityLabel={label}
       accessibilityState={toggle ? { selected } : undefined}
       onPress={onPress}
-      style={[styles.round, selected && styles.roundOn]}
+      style={({ pressed }) => [styles.round, selected && styles.roundOn, pressed && styles.dim]}
     >
       <Icon size={sizes.icon} color={selected ? colors.text : colors.white} />
     </Pressable>
@@ -55,7 +55,7 @@ export function SideButton({ icon: Icon, label, disabled, onPress }: SideProps) 
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={styles.side}
+      style={({ pressed }) => [styles.side, (disabled || pressed) && styles.dim]}
     >
       <View style={styles.sideSquare}>
         <Icon size={sizes.icon} color={colors.white} />
@@ -84,7 +84,7 @@ export function ShutterButton({
       accessibilityState={{ busy, disabled: busy }}
       disabled={busy}
       onPress={onPress}
-      style={styles.ring}
+      style={({ pressed }) => [styles.ring, pressed && styles.dim]}
     >
       <View style={[styles.disc, busy && styles.discBusy]} />
     </Pressable>
@@ -100,9 +100,10 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.glassScrim,
+    backgroundColor: colors.glassDark,
   },
   roundOn: { backgroundColor: colors.white },
+  dim: { opacity: 0.6 },
   frame: { width: '78%', aspectRatio: 1 },
   bracket: { position: 'absolute', ...bracket },
   topLeft: {
@@ -136,7 +137,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.glassScrim,
+    backgroundColor: colors.glassDark,
   },
   ring: {
     width: sizes.shutter,

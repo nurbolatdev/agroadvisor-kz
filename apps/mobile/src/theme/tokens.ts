@@ -22,6 +22,9 @@ export const colors = {
   glassBorder: 'rgba(255, 255, 255, 0.6)',
   // the dimming behind a sheet that slides over a screen
   glassScrim: 'rgba(0, 0, 0, 0.4)',
+  // the dark plate under buttons and text that lie over the live picture of the camera: 0.4 is not enough on
+  // a bright scene (white text 2.9:1), 0.6 keeps AA; not part of the palette (frame 08)
+  glassDark: 'rgba(0, 0, 0, 0.6)',
   // brand colors of the navigator tiles in the route choice sheet (frame 18b); not part of the palette
   brand2gis: '#1BA136',
   brandYandex: '#FC3F1D',

@@ -84,8 +84,26 @@ describe('camera screen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Take photo' }))
 
-    expect(await screen.findByText(/went wrong|try again/i)).toBeTruthy()
+    expect(await screen.findByText('It did not work. Try again later')).toBeTruthy()
     expect(mockReplace).not.toHaveBeenCalled()
+  })
+
+  it('takes one picture at a time: the shutter and the gallery wait for the camera', async () => {
+    let finish: (picture: { uri: string; width: number; height: number }) => void = () => {}
+    mockTake.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    await render(<CameraScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Take photo' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Take photo' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Gallery' }))
+
+    expect(mockTake).toHaveBeenCalledTimes(1)
+    expect(mockPick).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Take photo', busy: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Gallery', disabled: true })).toBeTruthy()
+
+    finish({ uri: 'file://leaf.jpg', width: 1, height: 1 })
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/diagnosis/analysis'))
   })
 
   it('takes a photo from the gallery, and does nothing when the choice is cancelled', async () => {
@@ -146,5 +164,15 @@ describe('camera screen', () => {
     expect(screen.getByText('Camera access is needed')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Allow' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Take photo' })).toBeNull()
+  })
+
+  it('sends to the settings when the permission cannot be asked again', async () => {
+    mockPermission.granted = false
+    mockPermission.canAskAgain = false
+    await render(<CameraScreen />)
+
+    expect(screen.getByRole('button', { name: 'Open settings' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull()
+    mockPermission.canAskAgain = true
   })
 })

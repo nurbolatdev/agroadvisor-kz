@@ -14,7 +14,6 @@ import {
   SideButton,
   ViewfinderFrame,
 } from '@/features/diagnosis/CameraControls'
-import { isCrop } from '@/features/diagnosis/crops'
 import type { PickedPhoto } from '@/features/diagnosis/photo'
 import { useDiagnosis } from '@/services'
 import { colors, fonts, radii, sizes, spacing } from '@/theme/tokens'
@@ -34,7 +33,7 @@ export default function CameraScreen() {
 
   // The crop is chosen first; coming here without it (a restored screen) goes back.
   if (crop === null) return <Redirect href="/diagnosis" />
-  const cropName = isCrop(crop) ? t(`diagnosis.crops.${crop}`) : crop
+  const cropName = t(`diagnosis.crops.${crop}`)
 
   const analyze = (photo: PickedPhoto) => {
     setPhoto(photo)
@@ -129,7 +128,7 @@ export default function CameraScreen() {
           <AppText color={colors.white} style={styles.title}>
             {t('diagnosis.camera.title')}
           </AppText>
-          <AppText variant="small" color={colors.border}>
+          <AppText variant="small" color={colors.white} style={styles.hint}>
             {t('diagnosis.camera.hint')}
           </AppText>
         </View>
@@ -156,19 +155,21 @@ export default function CameraScreen() {
           </AppText>
         ) : null}
         <View style={styles.controls}>
-          <SideButton
-            icon={ImageIcon}
-            label={t('diagnosis.camera.galleryShort')}
-            disabled={busy}
-            onPress={() => void pickFromGallery()}
-          />
+          <View style={styles.leftCell}>
+            <SideButton
+              icon={ImageIcon}
+              label={t('diagnosis.camera.galleryShort')}
+              disabled={busy}
+              onPress={() => void pickFromGallery()}
+            />
+          </View>
           <ShutterButton
             label={t('diagnosis.camera.shoot')}
             busy={busy}
             onPress={() => void shoot()}
           />
-          {/* the frame has "Tips" here, and there is no screen for it: an empty place keeps the shutter in the middle */}
-          <View style={styles.sidePlace} />
+          {/* the frame has "Tips" here, and there is no screen for it: an empty cell of the same width keeps the shutter in the middle */}
+          <View style={styles.rightCell} />
         </View>
       </View>
     </View>
@@ -186,8 +187,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingBottom: sizes.shutter,
   },
-  caption: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.xl },
-  title: { fontFamily: fonts.semibold },
+  caption: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+  },
+  // the lines lie on the live picture: a shadow keeps them readable on a bright scene
+  title: {
+    fontFamily: fonts.semibold,
+    textAlign: 'center',
+    textShadowColor: colors.glassDark,
+    textShadowRadius: spacing.xs,
+    textShadowOffset: { width: 0, height: 1 },
+  },
+  hint: {
+    textAlign: 'center',
+    textShadowColor: colors.glassDark,
+    textShadowRadius: spacing.xs,
+    textShadowOffset: { width: 0, height: 1 },
+  },
   top: {
     position: 'absolute',
     top: 0,
@@ -205,7 +224,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     minHeight: sizes.controlCompact,
     borderRadius: radii.pill,
-    backgroundColor: colors.glassScrim,
+    backgroundColor: colors.glassDark,
   },
   bottom: {
     position: 'absolute',
@@ -215,8 +234,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     gap: spacing.md,
   },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  // as wide as the gallery button, so the shutter stays in the middle
-  sidePlace: { minWidth: sizes.control },
-  message: { textAlign: 'center' },
+  controls: { flexDirection: 'row', alignItems: 'center' },
+  // two cells of equal width on both sides of the shutter, so it stays in the middle whatever the label
+  leftCell: { flex: 1, alignItems: 'flex-start' },
+  rightCell: { flex: 1 },
+  // the error on a dark plate: it lies on the live picture
+  message: {
+    alignSelf: 'center',
+    textAlign: 'center',
+    overflow: 'hidden',
+    padding: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.glassDark,
+  },
 })
