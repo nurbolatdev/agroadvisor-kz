@@ -62,6 +62,8 @@ export const sizes = {
   iconSm: 16,
   iconMd: 20,
   iconLg: 48,
+  // the sky on the weather card of the home screen (frame 04)
+  weatherIcon: 32,
   // the photo in a list line (history)
   thumb: 56,
   // the round camera button in the middle of the bottom bar

@@ -30,7 +30,11 @@ export function WeatherCard({ weather, onPress }: Props) {
   const temperature = signedDegrees(current.temperatureC)
   const { title, detail } = adviceTexts(adviceOf(weather), t, i18n.language)
   const today = t('home.weather.today', {
-    sky: current.precipitationMm > 0 ? t(`weather.sky.${sky}`) : t('home.weather.noRain'),
+    // "Today · rain", as "Today · no rain": the sky is written in lower case inside the line
+    sky:
+      current.precipitationMm > 0
+        ? t(`weather.sky.${sky}`).toLocaleLowerCase(i18n.language)
+        : t('home.weather.noRain'),
   })
 
   return (
@@ -41,7 +45,7 @@ export function WeatherCard({ weather, onPress }: Props) {
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.now}>
-        <Icon size={sizes.iconLg} color={colors.warningStrong} />
+        <Icon size={sizes.weatherIcon} color={colors.info} />
         <AppText variant="h1">{temperature}</AppText>
       </View>
       <View style={styles.divider} />

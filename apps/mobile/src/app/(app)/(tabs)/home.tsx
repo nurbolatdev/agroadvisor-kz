@@ -7,7 +7,7 @@ import {
   Map as MapIcon,
   Store,
 } from 'lucide-react-native'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 
@@ -47,12 +47,16 @@ function FarmerHome() {
   const items = useHistory((s) => s.items)
   const fullName = useProfile((s) => s.me?.fullName)
   const { state: fieldsState, load: loadFields } = useFields()
+  // raised on every focus: the weather card asks again (a day may have passed, or the first try failed)
+  const [refresh, setRefresh] = useState(0)
 
   // the history is the same store as on the History screen: a diagnosis made meanwhile shows here
   useFocusEffect(
     useCallback(() => {
       void useHistory.getState().sync()
-      loadFields()
+      // the backend closes the fields by the same flag: with it off the request only fails
+      if (isFeatureEnabled('fields')) loadFields()
+      setRefresh((n) => n + 1)
     }, [loadFields]),
   )
 
@@ -67,7 +71,10 @@ function FarmerHome() {
       ? router.push({ pathname: '/weather', params: { fieldId: located.id } })
       : router.push('/fields')
   // the weather card is for the same field; with no such field, or no weather yet, it is not drawn
-  const weather = useHomeWeather(isFeatureEnabled('weather') ? located?.location : undefined)
+  const weather = useHomeWeather(
+    isFeatureEnabled('weather') ? located?.location : undefined,
+    refresh,
+  )
 
   const mainTiles = [
     isFeatureEnabled('consultations') && {
@@ -166,11 +173,11 @@ function FarmerHome() {
         ))}
       </View>
 
-      {/* the fields once they are read; while they load, or when they cannot be read, the block is not drawn */}
-      {isFeatureEnabled('fields') && fieldsState.status === 'ready' ? (
+      {/* the fields once they are read; when they cannot be read the header stays, the way to the fields screen */}
+      {isFeatureEnabled('fields') && fieldsState.status !== 'loading' ? (
         <View style={styles.section}>
           <MyFields
-            fields={fieldsState.items}
+            fields={fieldsState.status === 'ready' ? fieldsState.items : null}
             onOpenAll={() => router.push('/fields')}
             onOpenField={(id) => router.push({ pathname: '/fields/[id]', params: { id } })}
             onAdd={() => router.push('/fields/new')}

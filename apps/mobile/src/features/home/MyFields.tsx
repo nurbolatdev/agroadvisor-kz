@@ -12,7 +12,8 @@ import { colors, radii, sizes, spacing } from '@/theme/tokens'
 export const FIELDS_ON_HOME = 2
 
 type Props = {
-  fields: Field[]
+  // null: the fields could not be read; the header with "All" stays, the way to the fields screen
+  fields: Field[] | null
   onOpenAll: () => void
   onOpenField: (id: string) => void
   onAdd: () => void
@@ -47,7 +48,7 @@ export function MyFields({ fields, onOpenAll, onOpenField, onAdd }: Props) {
         </Pressable>
       </View>
 
-      {fields.length === 0 ? (
+      {fields === null ? null : fields.length === 0 ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('fields.add')}

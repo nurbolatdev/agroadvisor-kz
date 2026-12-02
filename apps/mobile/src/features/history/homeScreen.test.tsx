@@ -39,15 +39,15 @@ const mockFields = { state: { status: 'loading' } as unknown }
 jest.mock('@/features/fields/useFields', () => ({
   useFields: () => ({ state: mockFields.state, load: mockLoadFields }),
 }))
-// the shops flag is switched per test; the others keep their real values
-const mockFlags = { shops: true, diseaseMap: true }
+// these flags are switched per test; the others keep their real values
+const mockFlags = { shops: true, diseaseMap: true, weather: true, fields: true }
 jest.mock('@/features/access/featureAccess', () => {
   const actual = jest.requireActual('@/features/access/featureAccess')
   return {
     ...actual,
     isFeatureEnabled: (feature: string) =>
-      feature === 'shops' || feature === 'diseaseMap'
-        ? mockFlags[feature]
+      feature in mockFlags
+        ? mockFlags[feature as keyof typeof mockFlags]
         : actual.isFeatureEnabled(feature),
   }
 })
@@ -189,7 +189,6 @@ describe('home screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Tips' }))
 
     expect(mockPush).toHaveBeenCalledWith('/fields')
-    mockFields.state = { status: 'loading' }
   })
 
   it('leads the tips to the weather of the first field that has a point', async () => {
@@ -252,6 +251,46 @@ describe('home screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Add a field' }))
 
     expect(mockPush).toHaveBeenCalledWith('/fields/new')
+  })
+
+  it('keeps the way to the fields when they cannot be read', async () => {
+    mockFields.state = { status: 'error', reason: 'offline' }
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'All' }))
+
+    expect(mockPush).toHaveBeenCalledWith('/fields')
+    expect(screen.queryByRole('button', { name: 'Add a field' })).toBeNull()
+  })
+
+  it('reads the fields when the screen is shown, and not with the flag off', async () => {
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+    expect(mockLoadFields).toHaveBeenCalledTimes(1)
+    await screen.unmount()
+
+    mockFlags.fields = false
+    await render(<HomeScreen />)
+
+    expect(mockLoadFields).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('My fields')).toBeNull()
+    mockFlags.fields = true
+  })
+
+  it('draws neither the weather card nor the tips with the weather flag off', async () => {
+    mockFlags.weather = false
+    mockFields.state = {
+      status: 'ready',
+      items: [fieldOf('f2', { location: { latitude: 51, longitude: 71 } })],
+      failed: false,
+    }
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    expect(screen.queryByRole('button', { name: 'Tips' })).toBeNull()
+    expect(mockWeatherGet).not.toHaveBeenCalled()
+    mockFlags.weather = true
   })
 
   it('draws no block of fields while they load', async () => {

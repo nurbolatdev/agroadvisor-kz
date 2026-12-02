@@ -52,7 +52,7 @@ describe('WeatherCard', () => {
       />,
     )
 
-    expect(screen.getByText('Today · Rain')).toBeTruthy()
+    expect(screen.getByText('Today · rain')).toBeTruthy()
     expect(screen.getByText('Better not to spray today')).toBeTruthy()
     expect(screen.getByText('No good window in the next 5 days')).toBeTruthy()
   })

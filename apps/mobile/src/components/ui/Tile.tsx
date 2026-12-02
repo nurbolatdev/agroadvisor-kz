@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native'
 import { Pressable, StyleSheet, View } from 'react-native'
 
-import { colors, radii, sizes, spacing } from '@/theme/tokens'
+import { colors, fonts, radii, sizes, spacing } from '@/theme/tokens'
 
 import { AppText } from './AppText'
 
@@ -57,12 +57,13 @@ export function Tile({
         <Icon size={sizes.iconMd} color={colors.primary} />
       )}
       <AppText
-        variant="caption"
+        variant={large ? 'small' : 'caption'}
         color={colors.text}
         numberOfLines={2}
-        style={styles.label}
-        // a long word (kk "Агрохимиктер") shrinks rather than breaking in the middle
+        style={[styles.label, large && styles.labelLarge]}
+        // a long word (kk "Агрохимиктер") shrinks, but not below 80% and not past the text size of the phone
         adjustsFontSizeToFit
+        minimumFontScale={0.8}
       >
         {label}
       </AppText>
@@ -96,4 +97,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { textAlign: 'center' },
+  // the large tiles of the frame have a semibold label
+  labelLarge: { fontFamily: fonts.semibold },
 })
