@@ -51,6 +51,9 @@ jest.mock('@/services', () => {
   }
 })
 jest.mock('@/features/history/useDiseaseNames', () => ({ useDiseaseNames: () => ({}) }))
+jest.mock('@/features/fields/useFields', () => ({
+  useFields: () => ({ state: { status: 'loading' }, load: jest.fn() }),
+}))
 
 beforeAll(() => {
   initI18n('en')

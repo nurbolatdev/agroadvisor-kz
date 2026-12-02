@@ -1,11 +1,20 @@
 import { Redirect, useFocusEffect, useRouter } from 'expo-router'
+import {
+  Book,
+  Calculator,
+  Droplets,
+  FlaskConical,
+  Map as MapIcon,
+  Store,
+} from 'lucide-react-native'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 
-import { AppText, Button, Screen } from '@/components/ui'
+import { AppText, Button, Screen, Tile } from '@/components/ui'
 import { isFeatureEnabled } from '@/features/access/featureAccess'
 import { hasAgrochemistRole } from '@/features/access/roles'
+import { useFields } from '@/features/fields/useFields'
 import { HeroCard } from '@/features/home/HeroCard'
 import { HomeHeader } from '@/features/home/HomeHeader'
 import { HistoryLine } from '@/features/history/HistoryLine'
@@ -34,15 +43,72 @@ function FarmerHome() {
   const names = useDiseaseNames()
   const items = useHistory((s) => s.items)
   const fullName = useProfile((s) => s.me?.fullName)
+  const { state: fieldsState, load: loadFields } = useFields()
 
   // the history is the same store as on the History screen: a diagnosis made meanwhile shows here
   useFocusEffect(
     useCallback(() => {
       void useHistory.getState().sync()
-    }, []),
+      loadFields()
+    }, [loadFields]),
   )
 
   const recent = items.slice(0, RECENT)
+
+  // "Tips" lead to the agro-weather (spraying advice) of the first field that has a point on the map;
+  // without one the farmer lands on the fields, where the point is set
+  const located =
+    fieldsState.status === 'ready' ? fieldsState.items.find((f) => f.location) : undefined
+  const openTips = () =>
+    located
+      ? router.push({ pathname: '/weather', params: { fieldId: located.id } })
+      : router.push('/fields')
+
+  const mainTiles = [
+    isFeatureEnabled('consultations') && {
+      key: 'agrochemists',
+      label: t('home.tiles.agrochemists'),
+      icon: FlaskConical,
+      tone: 'info' as const,
+      onPress: () => router.push('/agrochemists'),
+    },
+    isFeatureEnabled('shops') && {
+      key: 'shops',
+      label: t('home.tiles.shops'),
+      icon: Store,
+      tone: 'primary' as const,
+      onPress: () => router.push('/shops'),
+    },
+    isFeatureEnabled('weather') &&
+      isFeatureEnabled('fields') && {
+        key: 'tips',
+        label: t('home.tiles.tips'),
+        icon: Droplets,
+        tone: 'warning' as const,
+        onPress: openTips,
+      },
+  ].filter((tile) => tile !== false)
+
+  const smallTiles = [
+    isFeatureEnabled('diseaseMap') && {
+      key: 'diseaseMap',
+      label: t('home.tiles.diseaseMap'),
+      icon: MapIcon,
+      onPress: () => router.push('/disease-map'),
+    },
+    {
+      key: 'catalog',
+      label: t('home.tiles.catalog'),
+      icon: Book,
+      onPress: () => router.push('/catalog'),
+    },
+    isFeatureEnabled('calculator') && {
+      key: 'economy',
+      label: t('home.tiles.economy'),
+      icon: Calculator,
+      onPress: () => router.push('/calculator'),
+    },
+  ].filter((tile) => tile !== false)
 
   return (
     <Screen scroll>
@@ -76,41 +142,18 @@ function FarmerHome() {
         </View>
       ) : null}
 
-      {/* The frame has a row of tiles here; until the other screens exist the reference is one button */}
-      <View style={styles.section}>
-        <Button
-          label={t('home.catalog')}
-          variant="secondary"
-          onPress={() => router.push('/catalog')}
-        />
-        {isFeatureEnabled('fields') ? (
-          <Button
-            label={t('home.fields')}
-            variant="secondary"
-            onPress={() => router.push('/fields')}
-          />
-        ) : null}
-        {isFeatureEnabled('calculator') ? (
-          <Button
-            label={t('home.calculator')}
-            variant="secondary"
-            onPress={() => router.push('/calculator')}
-          />
-        ) : null}
-        {isFeatureEnabled('shops') ? (
-          <Button
-            label={t('home.shops')}
-            variant="secondary"
-            onPress={() => router.push('/shops')}
-          />
-        ) : null}
-        {isFeatureEnabled('diseaseMap') ? (
-          <Button
-            label={t('home.diseaseMap')}
-            variant="secondary"
-            onPress={() => router.push('/disease-map')}
-          />
-        ) : null}
+      {/* the shortcuts of the frame: three large tiles, then three small ones */}
+      {mainTiles.length > 0 ? (
+        <View style={[styles.section, styles.tiles]}>
+          {mainTiles.map(({ key, ...tile }) => (
+            <Tile key={key} size="large" {...tile} />
+          ))}
+        </View>
+      ) : null}
+      <View style={[styles.section, styles.tiles]}>
+        {smallTiles.map(({ key, ...tile }) => (
+          <Tile key={key} size="small" {...tile} />
+        ))}
       </View>
 
       {/* Only when there is something to show: with no diagnoses the home screen is the card alone */}
@@ -144,6 +187,7 @@ function FarmerHome() {
 
 const styles = StyleSheet.create({
   section: { marginTop: spacing.xl, gap: spacing.md },
+  tiles: { flexDirection: 'row' },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   card: {
     overflow: 'hidden',
