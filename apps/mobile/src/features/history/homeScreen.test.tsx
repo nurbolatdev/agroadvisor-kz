@@ -24,15 +24,30 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 )
-// the shops flag is switched per test; the others keep their real values
-const mockFlags = { shops: true, diseaseMap: true }
+// the fields of the farmer (the tips tile leads to the weather of the first one with a point)
+const mockWeatherGet = jest.fn()
+const fieldOf = (id: string, extra: object = {}) => ({
+  id,
+  name: `Field ${id}`,
+  crop: 'wheat',
+  area: 10,
+  areaUnit: 'ha',
+  ...extra,
+})
+const mockLoadFields = jest.fn()
+const mockFields = { state: { status: 'loading' } as unknown }
+jest.mock('@/features/fields/useFields', () => ({
+  useFields: () => ({ state: mockFields.state, load: mockLoadFields }),
+}))
+// these flags are switched per test; the others keep their real values
+const mockFlags = { shops: true, diseaseMap: true, weather: true, fields: true }
 jest.mock('@/features/access/featureAccess', () => {
   const actual = jest.requireActual('@/features/access/featureAccess')
   return {
     ...actual,
     isFeatureEnabled: (feature: string) =>
-      feature === 'shops' || feature === 'diseaseMap'
-        ? mockFlags[feature]
+      feature in mockFlags
+        ? mockFlags[feature as keyof typeof mockFlags]
         : actual.isFeatureEnabled(feature),
   }
 })
@@ -62,6 +77,8 @@ jest.mock('@/services', () => {
     diseaseCatalog: {
       list: () => Promise.resolve([{ code: 'tomato__late_blight', name: 'Late blight' }]),
     },
+    // the weather card: by default the answer never comes, so no card
+    weatherApi: { get: (...args: unknown[]) => mockWeatherGet(...args) },
   }
 })
 
@@ -74,6 +91,8 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockFields.state = { status: 'loading' }
+  mockWeatherGet.mockReset().mockReturnValue(new Promise(() => {}))
   mockDiagnosis.unseenResultIds = []
   mockDiagnosis.queued = []
   useHistory.getState().reset()
@@ -137,7 +156,7 @@ describe('home screen', () => {
     mockApi.list.mockResolvedValue([])
     await render(<HomeScreen />)
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Agro shops nearby' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Shops' }))
 
     expect(mockPush).toHaveBeenCalledWith('/shops')
   })
@@ -147,8 +166,146 @@ describe('home screen', () => {
     mockApi.list.mockResolvedValue([])
     await render(<HomeScreen />)
 
-    expect(screen.queryByRole('button', { name: 'Agro shops nearby' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Shops' })).toBeNull()
     mockFlags.shops = true
+  })
+
+  it('opens the list of agrochemists and the calculator with their tiles', async () => {
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Agrochemists' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Farm economics' }))
+
+    expect(mockPush).toHaveBeenCalledWith('/agrochemists')
+    expect(mockPush).toHaveBeenCalledWith('/calculator')
+  })
+
+  it('leads the tips to the fields while no field has a point on the map', async () => {
+    mockFields.state = { status: 'ready', items: [fieldOf('f1')], failed: false }
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Tips' }))
+
+    expect(mockPush).toHaveBeenCalledWith('/fields')
+  })
+
+  it('leads the tips to the weather of the first field that has a point', async () => {
+    mockFields.state = {
+      status: 'ready',
+      items: [fieldOf('f1'), fieldOf('f2', { location: { latitude: 51, longitude: 71 } })],
+      failed: false,
+    }
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Tips' }))
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/weather', params: { fieldId: 'f2' } })
+  })
+
+  it('draws the weather card of the first field with a point and opens its weather', async () => {
+    mockFields.state = {
+      status: 'ready',
+      items: [fieldOf('f2', { location: { latitude: 51, longitude: 71 } })],
+      failed: false,
+    }
+    mockWeatherGet.mockResolvedValue({
+      current: {
+        time: '2026-11-17T08:00',
+        temperatureC: 24,
+        precipitationMm: 0,
+        weatherCode: 1,
+        windMs: 2,
+      },
+      hours: [],
+      sprayWindows: [],
+    })
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(await screen.findByRole('button', { name: /^\+24°/ }))
+
+    expect(mockWeatherGet).toHaveBeenCalledWith({ latitude: 51, longitude: 71 })
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/weather', params: { fieldId: 'f2' } })
+  })
+
+  it('lists the fields once they are read and opens one, all of them, or a new one', async () => {
+    mockFields.state = { status: 'ready', items: [fieldOf('f1')], failed: false }
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: /^Wheat, 10 ha/ }))
+    await fireEvent.press(screen.getByRole('button', { name: 'All' }))
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/fields/[id]', params: { id: 'f1' } })
+    expect(mockPush).toHaveBeenCalledWith('/fields')
+  })
+
+  it('offers to add the first field when there are none', async () => {
+    mockFields.state = { status: 'ready', items: [], failed: false }
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a field' }))
+
+    expect(mockPush).toHaveBeenCalledWith('/fields/new')
+  })
+
+  it('keeps the way to the fields when they cannot be read', async () => {
+    mockFields.state = { status: 'error', reason: 'offline' }
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(screen.getByRole('button', { name: 'All' }))
+
+    expect(mockPush).toHaveBeenCalledWith('/fields')
+    expect(screen.queryByRole('button', { name: 'Add a field' })).toBeNull()
+  })
+
+  it('reads the fields when the screen is shown, and not with the flag off', async () => {
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+    expect(mockLoadFields).toHaveBeenCalledTimes(1)
+    await screen.unmount()
+
+    mockFlags.fields = false
+    await render(<HomeScreen />)
+
+    expect(mockLoadFields).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('My fields')).toBeNull()
+    mockFlags.fields = true
+  })
+
+  it('draws neither the weather card nor the tips with the weather flag off', async () => {
+    mockFlags.weather = false
+    mockFields.state = {
+      status: 'ready',
+      items: [fieldOf('f2', { location: { latitude: 51, longitude: 71 } })],
+      failed: false,
+    }
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    expect(screen.queryByRole('button', { name: 'Tips' })).toBeNull()
+    expect(mockWeatherGet).not.toHaveBeenCalled()
+    mockFlags.weather = true
+  })
+
+  it('draws no block of fields while they load', async () => {
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    expect(screen.queryByText('My fields')).toBeNull()
+  })
+
+  it('draws no weather card without a field that has a point', async () => {
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    expect(screen.queryByRole('button', { name: /^\+/ })).toBeNull()
+    expect(mockWeatherGet).not.toHaveBeenCalled()
   })
 
   it('opens the disease map with its button when the flag is on', async () => {

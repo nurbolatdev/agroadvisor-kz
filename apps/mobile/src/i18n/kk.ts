@@ -109,11 +109,25 @@ export const kk: Translation = {
   home: {
     title: 'Басты бет',
     scaffoldReady: 'Қосымша каркасы дайын',
-    catalog: 'Анықтамалық',
-    fields: 'Менің егістіктерім',
-    calculator: 'Калькулятор',
-    shops: 'Жақын агродүкендер',
-    diseaseMap: 'Аурулар картасы',
+    fields: 'Менің алқаптарым',
+    fieldsAll: 'Барлығы',
+    weather: { today: 'Бүгін · {{sky}}', noRain: 'жаңбыр жоқ' },
+    tiles: {
+      agrochemists: 'Агрохимиктер',
+      shops: 'Дүкендер',
+      tips: 'Кеңестер',
+      diseaseMap: 'Ауру картасы',
+      catalog: 'Анықтамалық',
+      economy: 'Егіс есебі',
+    },
+    // the frame (screen 05) greets the same at any time of the day
+    greeting: {
+      morning: 'Сәлеметсіз бе',
+      day: 'Сәлеметсіз бе',
+      evening: 'Сәлеметсіз бе',
+      night: 'Сәлеметсіз бе',
+    },
+    greetingWithName: '{{greeting}}, {{name}}',
     hero: {
       title: 'Өсімдікті суретке түсіріңіз',
       subtitle: 'Ауруды 10 секундта анықтаймыз',

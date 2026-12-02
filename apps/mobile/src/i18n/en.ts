@@ -108,11 +108,24 @@ export const en: Translation = {
   home: {
     title: 'Home',
     scaffoldReady: 'The app scaffold is ready',
-    catalog: 'Catalog',
     fields: 'My fields',
-    calculator: 'Calculator',
-    shops: 'Agro shops nearby',
-    diseaseMap: 'Disease map',
+    fieldsAll: 'All',
+    weather: { today: 'Today · {{sky}}', noRain: 'no rain' },
+    tiles: {
+      agrochemists: 'Agrochemists',
+      shops: 'Shops',
+      tips: 'Tips',
+      diseaseMap: 'Disease map',
+      catalog: 'Catalog',
+      economy: 'Farm economics',
+    },
+    greeting: {
+      morning: 'Good morning',
+      day: 'Good afternoon',
+      evening: 'Good evening',
+      night: 'Good night',
+    },
+    greetingWithName: '{{greeting}}, {{name}}',
     hero: {
       title: 'Photograph the plant',
       subtitle: 'We will find the disease in 10 seconds',

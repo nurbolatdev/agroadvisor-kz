@@ -106,11 +106,27 @@ export const ru = {
   home: {
     title: 'Главная',
     scaffoldReady: 'Каркас приложения готов',
-    catalog: 'Справочник',
     fields: 'Мои поля',
-    calculator: 'Калькулятор',
-    shops: 'Агромагазины рядом',
-    diseaseMap: 'Карта болезней',
+    fieldsAll: 'Все',
+    // the weather card (screen 04): "Today · no rain"
+    weather: { today: 'Сегодня · {{sky}}', noRain: 'без осадков' },
+    // the shortcut tiles (screen 04): the first row, then the second
+    tiles: {
+      agrochemists: 'Агрохимики',
+      shops: 'Магазины',
+      tips: 'Советы',
+      diseaseMap: 'Карта болезней',
+      catalog: 'Справочник',
+      economy: 'Экономика поля',
+    },
+    // the top of the screen (screen 04): the greeting by the part of the day, then the name
+    greeting: {
+      morning: 'Доброе утро',
+      day: 'Добрый день',
+      evening: 'Добрый вечер',
+      night: 'Доброй ночи',
+    },
+    greetingWithName: '{{greeting}}, {{name}}',
     // the green card (screen 04)
     hero: {
       title: 'Сфотографируйте растение',
