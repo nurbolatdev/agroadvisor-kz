@@ -107,6 +107,8 @@ export const ru = {
     title: 'Главная',
     scaffoldReady: 'Каркас приложения готов',
     fields: 'Мои поля',
+    // the weather card (screen 04): "Today · no rain"
+    weather: { today: 'Сегодня · {{sky}}', noRain: 'без осадков' },
     // the shortcut tiles (screen 04): the first row, then the second
     tiles: {
       agrochemists: 'Агрохимики',

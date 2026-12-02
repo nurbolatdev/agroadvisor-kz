@@ -17,6 +17,8 @@ import { hasAgrochemistRole } from '@/features/access/roles'
 import { useFields } from '@/features/fields/useFields'
 import { HeroCard } from '@/features/home/HeroCard'
 import { HomeHeader } from '@/features/home/HomeHeader'
+import { useHomeWeather } from '@/features/home/useHomeWeather'
+import { WeatherCard } from '@/features/home/WeatherCard'
 import { HistoryLine } from '@/features/history/HistoryLine'
 import { useDiseaseNames } from '@/features/history/useDiseaseNames'
 import { useDiagnosis, useHistory, useProfile } from '@/services'
@@ -63,6 +65,8 @@ function FarmerHome() {
     located
       ? router.push({ pathname: '/weather', params: { fieldId: located.id } })
       : router.push('/fields')
+  // the weather card is for the same field; with no such field, or no weather yet, it is not drawn
+  const weather = useHomeWeather(isFeatureEnabled('weather') ? located?.location : undefined)
 
   const mainTiles = [
     isFeatureEnabled('consultations') && {
@@ -148,6 +152,11 @@ function FarmerHome() {
           {mainTiles.map(({ key, ...tile }) => (
             <Tile key={key} size="large" {...tile} />
           ))}
+        </View>
+      ) : null}
+      {weather ? (
+        <View style={styles.section}>
+          <WeatherCard weather={weather} onPress={openTips} />
         </View>
       ) : null}
       <View style={[styles.section, styles.tiles]}>

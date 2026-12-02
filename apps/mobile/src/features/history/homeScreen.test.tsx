@@ -25,6 +25,7 @@ jest.mock(
   () => require('react-native-safe-area-context/jest/mock').default,
 )
 // the fields of the farmer (the tips tile leads to the weather of the first one with a point)
+const mockWeatherGet = jest.fn()
 const mockLoadFields = jest.fn()
 const mockFields = { state: { status: 'loading' } as unknown }
 jest.mock('@/features/fields/useFields', () => ({
@@ -68,6 +69,8 @@ jest.mock('@/services', () => {
     diseaseCatalog: {
       list: () => Promise.resolve([{ code: 'tomato__late_blight', name: 'Late blight' }]),
     },
+    // the weather card: by default the answer never comes, so no card
+    weatherApi: { get: (...args: unknown[]) => mockWeatherGet(...args) },
   }
 })
 
@@ -80,6 +83,8 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockFields.state = { status: 'loading' }
+  mockWeatherGet.mockReset().mockReturnValue(new Promise(() => {}))
   mockDiagnosis.unseenResultIds = []
   mockDiagnosis.queued = []
   useHistory.getState().reset()
@@ -194,7 +199,40 @@ describe('home screen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Tips' }))
 
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/weather', params: { fieldId: 'f2' } })
-    mockFields.state = { status: 'loading' }
+  })
+
+  it('draws the weather card of the first field with a point and opens its weather', async () => {
+    mockFields.state = {
+      status: 'ready',
+      items: [{ id: 'f2', name: 'B', location: { latitude: 51, longitude: 71 } }],
+      failed: false,
+    }
+    mockWeatherGet.mockResolvedValue({
+      current: {
+        time: '2026-11-17T08:00',
+        temperatureC: 24,
+        precipitationMm: 0,
+        weatherCode: 1,
+        windMs: 2,
+      },
+      hours: [],
+      sprayWindows: [],
+    })
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    await fireEvent.press(await screen.findByRole('button', { name: /^\+24°/ }))
+
+    expect(mockWeatherGet).toHaveBeenCalledWith({ latitude: 51, longitude: 71 })
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/weather', params: { fieldId: 'f2' } })
+  })
+
+  it('draws no weather card without a field that has a point', async () => {
+    mockApi.list.mockResolvedValue([])
+    await render(<HomeScreen />)
+
+    expect(screen.queryByRole('button', { name: /^\+/ })).toBeNull()
+    expect(mockWeatherGet).not.toHaveBeenCalled()
   })
 
   it('opens the disease map with its button when the flag is on', async () => {
