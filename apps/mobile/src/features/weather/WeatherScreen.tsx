@@ -1,18 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
-import {
-  Cloud,
-  CloudDrizzle,
-  CloudFog,
-  CloudLightning,
-  CloudRain,
-  CloudSnow,
-  CloudSun,
-  Droplets,
-  SprayCan,
-  Sun,
-  Wind,
-  type LucideIcon,
-} from 'lucide-react-native'
+import { Droplets, SprayCan, Wind } from 'lucide-react-native'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
@@ -36,18 +23,9 @@ import {
   toneOf,
   weekday,
 } from './helpers'
+import { adviceTexts } from './advice'
+import { SKY_ICON } from './skyIcon'
 import { useFieldWeather } from './useFieldWeather'
-
-const SKY_ICON: Record<Sky, LucideIcon> = {
-  clear: Sun,
-  partly: CloudSun,
-  cloudy: Cloud,
-  fog: CloudFog,
-  drizzle: CloudDrizzle,
-  rain: CloudRain,
-  snow: CloudSnow,
-  storm: CloudLightning,
-}
 
 // The tile of an hour: green when it is good to spray, yellow when it nearly is, red when it is not
 const TONE: Record<
@@ -155,24 +133,7 @@ function SprayCard({ advice, language }: { advice: Advice; language: string }) {
   const { t } = useTranslation()
   const good = advice.kind === 'today'
   const tone = good ? colors.primary : colors.danger
-  const title = good
-    ? t('weather.today')
-    : t(advice.kind === 'later' ? 'weather.later' : 'weather.none')
-  let detail: string
-  if (advice.kind === 'today') {
-    detail = t('weather.todayWindow', {
-      from: clock(advice.window.from),
-      to: clock(advice.window.to),
-    })
-  } else if (advice.kind === 'later') {
-    detail = t('weather.laterWindow', {
-      day: weekday(advice.window.from.slice(0, 10), language),
-      from: clock(advice.window.from),
-      to: clock(advice.window.to),
-    })
-  } else {
-    detail = t('weather.noneWindow')
-  }
+  const { title, detail } = adviceTexts(advice, t, language)
   return (
     <View
       accessible
