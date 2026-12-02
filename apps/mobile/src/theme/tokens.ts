@@ -68,6 +68,11 @@ export const sizes = {
   thumb: 56,
   // the round camera button in the middle of the bottom bar
   fab: 60,
+  // the camera screen (frame 08): the ring of the shutter (the white disc in it is `fab`), the arm and the
+  // stroke of the corner brackets of the frame
+  shutter: 76,
+  bracketArm: 44,
+  bracketStroke: 4,
   // the leaf drawn on the green card of the home screen
   hero: 140,
   // the green tile with the sprout on the first launch screen, and the sprout in it
