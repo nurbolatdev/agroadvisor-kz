@@ -113,6 +113,13 @@ export const en: Translation = {
     calculator: 'Calculator',
     shops: 'Agro shops nearby',
     diseaseMap: 'Disease map',
+    greeting: {
+      morning: 'Good morning',
+      day: 'Good afternoon',
+      evening: 'Good evening',
+      night: 'Good night',
+    },
+    greetingWithName: '{{greeting}}, {{name}}',
     hero: {
       title: 'Photograph the plant',
       subtitle: 'We will find the disease in 10 seconds',

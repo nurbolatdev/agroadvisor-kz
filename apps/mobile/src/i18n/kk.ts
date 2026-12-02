@@ -114,6 +114,14 @@ export const kk: Translation = {
     calculator: 'Калькулятор',
     shops: 'Жақын агродүкендер',
     diseaseMap: 'Аурулар картасы',
+    // the frame (screen 05) greets the same at any time of the day
+    greeting: {
+      morning: 'Сәлеметсіз бе',
+      day: 'Сәлеметсіз бе',
+      evening: 'Сәлеметсіз бе',
+      night: 'Сәлеметсіз бе',
+    },
+    greetingWithName: '{{greeting}}, {{name}}',
     hero: {
       title: 'Өсімдікті суретке түсіріңіз',
       subtitle: 'Ауруды 10 секундта анықтаймыз',

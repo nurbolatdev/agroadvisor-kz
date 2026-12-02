@@ -7,7 +7,7 @@ import { AppText, Button, Screen } from '@/components/ui'
 import { isFeatureEnabled } from '@/features/access/featureAccess'
 import { hasAgrochemistRole } from '@/features/access/roles'
 import { HeroCard } from '@/features/home/HeroCard'
-import { NotificationsBell } from '@/features/notifications/NotificationsBell'
+import { HomeHeader } from '@/features/home/HomeHeader'
 import { HistoryLine } from '@/features/history/HistoryLine'
 import { useDiseaseNames } from '@/features/history/useDiseaseNames'
 import { useDiagnosis, useHistory, useProfile } from '@/services'
@@ -33,6 +33,7 @@ function FarmerHome() {
   const queuedCount = useDiagnosis((s) => s.queued.length)
   const names = useDiseaseNames()
   const items = useHistory((s) => s.items)
+  const fullName = useProfile((s) => s.me?.fullName)
 
   // the history is the same store as on the History screen: a diagnosis made meanwhile shows here
   useFocusEffect(
@@ -45,10 +46,7 @@ function FarmerHome() {
 
   return (
     <Screen scroll>
-      {/* the frame has the greeting and the date here; until they are built the bell stands alone, right */}
-      <View style={styles.bellRow}>
-        <NotificationsBell />
-      </View>
+      <HomeHeader fullName={fullName} />
       <HeroCard
         title={t('home.hero.title')}
         subtitle={t('home.hero.subtitle')}
@@ -145,7 +143,6 @@ function FarmerHome() {
 }
 
 const styles = StyleSheet.create({
-  bellRow: { alignItems: 'flex-end', marginBottom: spacing.md },
   section: { marginTop: spacing.xl, gap: spacing.md },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   card: {

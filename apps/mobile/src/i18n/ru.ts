@@ -111,6 +111,14 @@ export const ru = {
     calculator: 'Калькулятор',
     shops: 'Агромагазины рядом',
     diseaseMap: 'Карта болезней',
+    // the top of the screen (screen 04): the greeting by the part of the day, then the name
+    greeting: {
+      morning: 'Доброе утро',
+      day: 'Добрый день',
+      evening: 'Добрый вечер',
+      night: 'Доброй ночи',
+    },
+    greetingWithName: '{{greeting}}, {{name}}',
     // the green card (screen 04)
     hero: {
       title: 'Сфотографируйте растение',
