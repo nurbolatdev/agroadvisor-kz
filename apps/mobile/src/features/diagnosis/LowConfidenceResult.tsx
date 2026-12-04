@@ -11,12 +11,12 @@ import { agrochemistsRoute } from '@/features/agrochemists/route'
 import { useDiseaseDetail } from '@/features/diseases/useDiseaseDetail'
 import { formatPhotoMoment } from '@/features/history/dates'
 import { photoAttempt } from '@/features/history/photoSource'
-import { useDiagnosis } from '@/services'
 import { useSettings } from '@/store/settings'
 import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
 import { isCrop } from './crops'
 import { resultActions } from './resultActions'
+import { useRetake } from './useRetake'
 
 type PhotoSource = { uri: string; headers?: Record<string, string> }
 
@@ -37,7 +37,6 @@ export function LowConfidenceResult({
   const { t } = useTranslation()
   const language = useSettings((s) => s.language)
   const router = useRouter()
-  const selectCrop = useDiagnosis((s) => s.selectCrop)
   const [failedAttempt, setFailedAttempt] = useState<string | null>(null)
 
   const actions = resultActions(
@@ -49,15 +48,7 @@ export function LowConfidenceResult({
   const taken = formatPhotoMoment(view.createdAt, language)
   const cropName = isCrop(view.crop) ? t(`diagnosis.crops.${view.crop}`) : view.crop
 
-  const retake = () => {
-    // a crop the app does not know cannot be kept for the next photo: the farmer picks one again
-    if (isCrop(view.crop)) {
-      selectCrop(view.crop)
-      router.replace('/diagnosis/camera')
-    } else {
-      router.replace('/diagnosis')
-    }
-  }
+  const retake = useRetake(view.crop)
 
   return (
     <Screen scroll>

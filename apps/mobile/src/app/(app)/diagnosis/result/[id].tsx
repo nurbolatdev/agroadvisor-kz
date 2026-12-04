@@ -17,6 +17,7 @@ import {
 import { LowConfidenceResult } from '@/features/diagnosis/LowConfidenceResult'
 import { OkResult } from '@/features/diagnosis/OkResult'
 import { resolveResultScreen } from '@/features/diagnosis/resultScreen'
+import { UnknownResult } from '@/features/diagnosis/UnknownResult'
 import { UncertainBody } from '@/features/diagnosis/UncertainBody'
 import { photoAttempt, resultPhoto } from '@/features/history/photoSource'
 import { useDiagnosis, useSession } from '@/services'
@@ -78,6 +79,11 @@ export default function ResultScreen() {
   // a confident answer has its own layout (frame 10); the uncertain ones keep the card below (frame 11)
   if (screen.kind === 'ok') {
     return <OkResult view={view} photo={photo} onBack={back} />
+  }
+
+  // the model could not tell, most often no plant in the photo (frame 12)
+  if (screen.kind === 'unknown') {
+    return <UnknownResult view={view} hasPhoto={view.photoPath !== null} onBack={back} />
   }
 
   // the model is not sure (frame 11)

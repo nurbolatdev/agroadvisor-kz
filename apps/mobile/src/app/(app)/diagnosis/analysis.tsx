@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Image, StyleSheet, View } from 'react-native'
 
 import { AppText, Button, Screen } from '@/components/ui'
+import { OfflineCard } from '@/features/diagnosis/OfflineCard'
 import { STEPS, stepStates } from '@/features/diagnosis/steps'
 import { useAfter, useCountdown } from '@/features/diagnosis/timers'
 import { useDiagnosis } from '@/services'
@@ -25,6 +26,7 @@ export default function AnalysisScreen() {
   const analyze = useDiagnosis((s) => s.analyze)
   const retry = useDiagnosis((s) => s.retry)
   const reset = useDiagnosis((s) => s.reset)
+  const queued = useDiagnosis((s) => s.queued.length)
 
   useEffect(() => {
     if (phase === 'idle') void analyze()
@@ -89,9 +91,15 @@ export default function AnalysisScreen() {
         ) : null}
       </View>
 
+      {phase === 'failed' && failure?.messageKey === 'diagnosis.errors.network' ? (
+        <OfflineCard queued={queued} />
+      ) : null}
+
       {phase === 'failed' && failure ? (
         <View style={styles.block}>
-          <AppText color={colors.danger}>{t(failure.messageKey)}</AppText>
+          {failure.messageKey === 'diagnosis.errors.network' ? null : (
+            <AppText color={colors.danger}>{t(failure.messageKey)}</AppText>
+          )}
           {failure.action === 'retry' && wait > 0 ? (
             <AppText variant="small" color={colors.textMuted}>
               {t('diagnosis.analysis.retryIn', { seconds: wait })}

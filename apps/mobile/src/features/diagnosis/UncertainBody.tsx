@@ -14,6 +14,7 @@ import { colors, spacing } from '@/theme/tokens'
 import { CROPS, type Crop, isCrop } from './crops'
 import { type ResultAction, resultActions } from './resultActions'
 import type { ResultScreen } from './resultScreen'
+import { useRetake } from './useRetake'
 
 // the unsure answer with variants (low_confidence) has its own screen, LowConfidenceResult
 type UncertainScreen = Exclude<ResultScreen, { kind: 'ok' | 'lowConfidence' }>
@@ -38,7 +39,7 @@ export function UncertainBody({
   const { t } = useTranslation()
   const router = useRouter()
   const cropName = useCropName()
-  const selectCrop = useDiagnosis((s) => s.selectCrop)
+  const retake = useRetake(view.crop)
   const reanalyze = useDiagnosis((s) => s.reanalyze)
   const [choosing, setChoosing] = useState(false)
 
@@ -56,13 +57,7 @@ export function UncertainBody({
   const run = (action: ResultAction) => {
     switch (action.type) {
       case 'retake':
-        // a crop the app does not know cannot be kept for the next photo: the farmer picks one again
-        if (isCrop(view.crop)) {
-          selectCrop(view.crop)
-          router.replace('/diagnosis/camera')
-        } else {
-          router.replace('/diagnosis')
-        }
+        retake()
         return
       case 'useCrop':
         analyzeAs(action.crop)
