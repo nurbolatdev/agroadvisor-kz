@@ -1020,10 +1020,17 @@ export const en: Translation = {
       hint: 'The result is approximate. If in doubt, ask an agronomist',
       notFound: 'The result was not found. Run the diagnosis again',
       possible: 'A possible variant, check the signs',
+      low: {
+        title: 'Could not tell for sure',
+        text: 'Here are the likely options. It is better to check with an agronomist.',
+        photoFrom: 'Photo from {{date}}',
+      },
       seesCrop: 'The photo seems to show {{crop}}',
       chooseCropTitle: 'Which crop is it?',
       actions: {
         retake: 'Retake',
+        sendToAgronomist: 'Send to an agronomist',
+        newPhoto: 'Take a new photo',
         chooseCrop: 'Choose the crop',
         useCrop: 'Analyze as {{crop}}',
         askAgronomist: 'Ask an agronomist',
