@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router'
 import {
+  Check,
   ChevronLeft,
   MapPin,
   MessageCircle,
@@ -48,6 +49,8 @@ export function OkResult({
   // while the reference loads or when it fails, the diagnosis is still there: it shows the class code
   const name = ready ? state.detail.disease.name : view.top1.code
   const latin = ready ? state.detail.disease.latinName : null
+  // a healthy leaf is an answer too: no alarm and nothing to buy
+  const healthy = ready && state.detail.disease.kind === 'healthy'
   const cropName = isCrop(view.crop) ? t(`diagnosis.crops.${view.crop}`) : view.crop
   const description = ready ? shortSymptoms(state.detail.symptoms, 1)[0] : undefined
   const confidence = view.top1.confidence
@@ -75,7 +78,15 @@ export function OkResult({
 
       <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
         <View style={styles.badge}>
-          <Badge label={t('diagnosis.result.status.ok')} tone="danger" icon={TriangleAlert} />
+          {healthy ? (
+            <Badge label={t('diagnosis.result.status.healthy')} tone="success" icon={Check} />
+          ) : (
+            <Badge
+              label={t('diagnosis.result.status.disease')}
+              tone="danger"
+              icon={TriangleAlert}
+            />
+          )}
         </View>
         <AppText variant="display" color={colors.text}>
           {name}
@@ -130,7 +141,7 @@ export function OkResult({
               }
             />
           ) : null}
-          {isFeatureEnabled('shops') ? (
+          {!healthy && isFeatureEnabled('shops') ? (
             <Button
               label={t('diagnosis.result.actions.buy')}
               icon={MapPin}

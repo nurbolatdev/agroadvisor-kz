@@ -64,12 +64,20 @@ export default function ResultScreen() {
     )
   }
 
+  // The arrow goes back where the farmer came from: to the home screen (and the flow starts over) when this is
+  // the answer of the diagnosis just made, otherwise to the history or the notifications that opened it.
+  const back = () => {
+    if (useDiagnosis.getState().result?.id === id) home()
+    else if (router.canGoBack()) router.back()
+    else router.dismissTo('/home')
+  }
+
   const photo = resultPhoto(view, API_URL, accessToken)
   const screen = resolveResultScreen(view)
 
   // a confident answer has its own layout (frame 10); the uncertain ones keep the card below (frame 11)
   if (screen.kind === 'ok') {
-    return <OkResult view={view} photo={photo} onBack={home} />
+    return <OkResult view={view} photo={photo} onBack={back} />
   }
 
   // the model is not sure (frame 11)
@@ -79,7 +87,7 @@ export default function ResultScreen() {
         view={view}
         photo={photo}
         hasPhoto={view.photoPath !== null}
-        onBack={home}
+        onBack={back}
       />
     )
   }

@@ -8,8 +8,6 @@ import { AppText, Button, Chip } from '@/components/ui'
 import { FEATURE_FLAGS } from '@/features/access/featureAccess'
 import { agrochemistsRoute } from '@/features/agrochemists/route'
 import { askRoute } from '@/features/community/route'
-import { useDiseaseDetail } from '@/features/diseases/useDiseaseDetail'
-import { shortSymptoms } from '@/features/diseases/symptoms'
 import { useDiagnosis } from '@/services'
 import { colors, spacing } from '@/theme/tokens'
 
@@ -17,7 +15,8 @@ import { CROPS, type Crop, isCrop } from './crops'
 import { type ResultAction, resultActions } from './resultActions'
 import type { ResultScreen } from './resultScreen'
 
-type UncertainScreen = Exclude<ResultScreen, { kind: 'ok' }>
+// the unsure answer with variants (low_confidence) has its own screen, LowConfidenceResult
+type UncertainScreen = Exclude<ResultScreen, { kind: 'ok' | 'lowConfidence' }>
 
 function useCropName() {
   const { t } = useTranslation()
@@ -89,20 +88,6 @@ export function UncertainBody({
         {t('diagnosis.result.crop')}: {cropName(view.crop)}
       </AppText>
 
-      {screen.kind === 'lowConfidence' ? (
-        <View style={styles.rows}>
-          {screen.candidates
-            .filter((candidate) => candidate.code !== 'unknown')
-            .map((candidate) => (
-              <Candidate
-                key={candidate.code}
-                code={candidate.code}
-                confidence={candidate.confidence}
-              />
-            ))}
-        </View>
-      ) : null}
-
       {screen.kind === 'cropMismatch' && screen.detectedCrop ? (
         <AppText variant="h2">
           {t('diagnosis.result.seesCrop', {
@@ -157,34 +142,8 @@ export function UncertainBody({
   )
 }
 
-// One possible variant: name from the reference (the class code if the reference does not answer), the
-// share, and the first signs to compare with the leaf. It does not open a card and offers no treatment.
-function Candidate({ code, confidence }: { code: string; confidence: number }) {
-  const { t } = useTranslation()
-  const { state } = useDiseaseDetail(code)
-  const name = state.status === 'ready' ? state.detail.disease.name : code
-  const signs = state.status === 'ready' ? shortSymptoms(state.detail.symptoms) : []
-
-  return (
-    <View style={styles.candidate}>
-      <AppText variant="h2">
-        {name} · {Math.round(confidence * 100)}%
-      </AppText>
-      <AppText variant="small" color={colors.textMuted}>
-        {t('diagnosis.result.possible')}
-      </AppText>
-      {signs.map((line) => (
-        <AppText key={line} variant="small">
-          • {line}
-        </AppText>
-      ))}
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   rows: { gap: spacing.sm },
   actions: { gap: spacing.sm, marginTop: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  candidate: { gap: spacing.xs },
 })

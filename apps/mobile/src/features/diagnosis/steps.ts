@@ -20,11 +20,3 @@ export function stepStates(phase: DiagnosisPhase): Record<StepKey, StepState> {
       return { prepare: 'pending', analyze: 'pending', done: 'pending' }
   }
 }
-
-// 0..1 for the progress bar
-export function progressOf(phase: DiagnosisPhase): number {
-  const states = stepStates(phase)
-  const done = STEPS.filter((key) => states[key] === 'done').length
-  const current = STEPS.some((key) => states[key] === 'current') ? 0.5 : 0
-  return (done + current) / STEPS.length
-}

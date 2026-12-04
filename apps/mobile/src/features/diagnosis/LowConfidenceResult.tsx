@@ -9,8 +9,10 @@ import { AppText, BackHeader, Button, ProgressBar, Screen } from '@/components/u
 import { FEATURE_FLAGS } from '@/features/access/featureAccess'
 import { agrochemistsRoute } from '@/features/agrochemists/route'
 import { useDiseaseDetail } from '@/features/diseases/useDiseaseDetail'
+import { formatPhotoMoment } from '@/features/history/dates'
 import { photoAttempt } from '@/features/history/photoSource'
 import { useDiagnosis } from '@/services'
+import { useSettings } from '@/store/settings'
 import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
 import { isCrop } from './crops'
@@ -32,7 +34,8 @@ export function LowConfidenceResult({
   hasPhoto: boolean
   onBack: () => void
 }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const language = useSettings((s) => s.language)
   const router = useRouter()
   const selectCrop = useDiagnosis((s) => s.selectCrop)
   const [failedAttempt, setFailedAttempt] = useState<string | null>(null)
@@ -43,7 +46,7 @@ export function LowConfidenceResult({
   ).map((action) => action.type)
   const candidates = view.top3.filter((candidate) => candidate.code !== 'unknown')
   const showPhoto = photo !== null && failedAttempt !== photoAttempt(photo)
-  const taken = new Date(view.createdAt)
+  const taken = formatPhotoMoment(view.createdAt, language)
   const cropName = isCrop(view.crop) ? t(`diagnosis.crops.${view.crop}`) : view.crop
 
   const retake = () => {
@@ -86,13 +89,10 @@ export function LowConfidenceResult({
           ) : null}
           <View style={styles.photoText}>
             <AppText variant="h2">
-              {t('diagnosis.result.low.photoFrom', {
-                date: taken.toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' }),
-              })}
+              {taken.date ? t('diagnosis.result.low.photoFrom', { date: taken.date }) : cropName}
             </AppText>
             <AppText variant="small" color={colors.textMuted}>
-              {cropName} ·{' '}
-              {taken.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' })}
+              {taken.date ? `${cropName} · ${taken.time}` : ''}
             </AppText>
           </View>
         </View>
@@ -109,6 +109,12 @@ export function LowConfidenceResult({
         </View>
       </View>
 
+      {view.placeholder ? (
+        <AppText variant="small" color={colors.danger} style={styles.placeholder}>
+          {t('diagnosis.result.placeholder')}
+        </AppText>
+      ) : null}
+
       <View style={styles.actions}>
         {actions.includes('askAgronomist') ? (
           <Button
@@ -118,6 +124,11 @@ export function LowConfidenceResult({
               router.push(agrochemistsRoute({ diagnosisId: view.id, crop: view.crop }))
             }
           />
+        ) : null}
+        {actions.includes('offlineHint') ? (
+          <AppText variant="small" color={colors.textMuted}>
+            {t('diagnosis.result.actions.offlineHint')}
+          </AppText>
         ) : null}
         <Button
           label={t('diagnosis.result.actions.newPhoto')}
@@ -190,5 +201,6 @@ const styles = StyleSheet.create({
   candidateBorder: { borderTopWidth: 1, borderTopColor: colors.border },
   candidateHead: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   candidateName: { flex: 1 },
+  placeholder: { marginTop: spacing.lg },
   actions: { gap: spacing.sm, marginTop: 'auto', paddingTop: spacing.xl },
 })

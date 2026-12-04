@@ -120,8 +120,9 @@ export default function AnalysisScreen() {
           label={t('diagnosis.analysis.cancel')}
           variant="ghost"
           onPress={() => {
-            reset()
+            // leave first: after the reset there is no photo, and this screen would redirect itself
             router.replace('/diagnosis')
+            reset()
           }}
         />
       </View>

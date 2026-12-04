@@ -1019,7 +1019,6 @@ export const en: Translation = {
       title: 'Result',
       hint: 'The result is approximate. If in doubt, ask an agronomist',
       notFound: 'The result was not found. Run the diagnosis again',
-      possible: 'A possible variant, check the signs',
       low: {
         title: 'Could not tell for sure',
         text: 'Here are the likely options. It is better to check with an agronomist.',
@@ -1043,6 +1042,8 @@ export const en: Translation = {
       placeholder: 'Test model: this is not a diagnosis',
       status: {
         ok: 'Diagnosis found',
+        disease: 'Disease detected',
+        healthy: 'The plant is healthy',
         low_confidence: 'The model is not sure. Take one more photo',
         unknown: 'Could not identify the disease',
         crop_mismatch: 'The photo seems to show another crop',

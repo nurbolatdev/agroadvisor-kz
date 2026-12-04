@@ -1,4 +1,4 @@
-import { progressOf, stepStates } from './steps'
+import { stepStates } from './steps'
 
 describe('analysis steps', () => {
   it('shows the photo preparation first', () => {
@@ -17,12 +17,5 @@ describe('analysis steps', () => {
 
   it('shows everything done at the end', () => {
     expect(stepStates('done')).toEqual({ prepare: 'done', analyze: 'done', done: 'done' })
-  })
-
-  it('moves the progress forward with the phases', () => {
-    const values = (['idle', 'preparing', 'sending', 'done'] as const).map(progressOf)
-    expect(values[0]).toBe(0)
-    expect(values).toEqual([...values].sort((a, b) => a - b))
-    expect(values[3]).toBe(1)
   })
 })
