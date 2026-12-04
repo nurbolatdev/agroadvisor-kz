@@ -14,6 +14,7 @@ import {
   GlassCard,
   Screen,
 } from '@/components/ui'
+import { LowConfidenceResult } from '@/features/diagnosis/LowConfidenceResult'
 import { OkResult } from '@/features/diagnosis/OkResult'
 import { resolveResultScreen } from '@/features/diagnosis/resultScreen'
 import { UncertainBody } from '@/features/diagnosis/UncertainBody'
@@ -69,6 +70,18 @@ export default function ResultScreen() {
   // a confident answer has its own layout (frame 10); the uncertain ones keep the card below (frame 11)
   if (screen.kind === 'ok') {
     return <OkResult view={view} photo={photo} onBack={home} />
+  }
+
+  // the model is not sure (frame 11)
+  if (screen.kind === 'lowConfidence') {
+    return (
+      <LowConfidenceResult
+        view={view}
+        photo={photo}
+        hasPhoto={view.photoPath !== null}
+        onBack={home}
+      />
+    )
   }
 
   return (
