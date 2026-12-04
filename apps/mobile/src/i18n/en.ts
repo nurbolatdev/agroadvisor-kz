@@ -1019,6 +1019,10 @@ export const en: Translation = {
       title: 'Result',
       hint: 'The result is approximate. If in doubt, ask an agronomist',
       notFound: 'The result was not found. Run the diagnosis again',
+      unknown: {
+        title: 'No plant visible in the photo',
+        text: 'Take one leaf close up, so that it fills most of the frame.',
+      },
       low: {
         title: 'Could not tell for sure',
         text: 'Here are the likely options. It is better to check with an agronomist.',
@@ -1064,6 +1068,11 @@ export const en: Translation = {
       activeIngredient: 'Active ingredient',
       dosage: 'Dosage',
       method: 'How to apply',
+    },
+    offline: {
+      title: 'No internet connection',
+      text: 'The photo is saved. We will send it for checking when the connection is back.',
+      queued: 'In the queue: {{count}}',
     },
     queue: {
       title: 'Not sent yet',
