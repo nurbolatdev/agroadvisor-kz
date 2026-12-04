@@ -68,6 +68,10 @@ export const sizes = {
   thumb: 56,
   // the round camera button in the middle of the bottom bar
   fab: 60,
+  // the photo under analysis (frame 09), the round mark of a step in its list, and the scan line over the photo
+  analysisPhoto: 220,
+  stepMark: 28,
+  scanLine: 3,
   // the leaf drawn on the green card of the home screen
   hero: 140,
   // the green tile with the sprout on the first launch screen, and the sprout in it
