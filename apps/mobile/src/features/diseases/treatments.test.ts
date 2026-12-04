@@ -42,6 +42,20 @@ describe('method steps', () => {
     ])
   })
 
+  it('does not cut at an abbreviation, a decimal or a lowercase word', () => {
+    expect(methodSteps('Опрыскать утром, т. е. до 10 ч. Повторить через 2.5 недели')).toEqual([
+      'Опрыскать утром, т. е. до 10 ч.',
+      'Повторить через 2.5 недели',
+    ])
+  })
+
+  it('drops the numbers the text already has', () => {
+    expect(methodSteps('1. Удалить листья. 2. Опрыскать растения')).toEqual([
+      'Удалить листья.',
+      'Опрыскать растения',
+    ])
+  })
+
   it('gives no steps for an empty method', () => {
     expect(methodSteps(null)).toEqual([])
     expect(methodSteps('  ')).toEqual([])

@@ -83,7 +83,7 @@ export default function ResultScreen() {
 
   // the model could not tell, most often no plant in the photo (frame 12)
   if (screen.kind === 'unknown') {
-    return <UnknownResult view={view} hasPhoto={view.photoPath !== null} onBack={back} />
+    return <UnknownResult view={view} onBack={back} />
   }
 
   // the model is not sure (frame 11)

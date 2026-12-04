@@ -1023,6 +1023,10 @@ export const en: Translation = {
         title: 'No plant visible in the photo',
         text: 'Take one leaf close up, so that it fills most of the frame.',
       },
+      unsupported: {
+        title: 'The app does not recognize this crop yet',
+        text: 'Choose one of the crops in the list and take a new photo of a leaf.',
+      },
       low: {
         title: 'Could not tell for sure',
         text: 'Here are the likely options. It is better to check with an agronomist.',
@@ -1075,9 +1079,10 @@ export const en: Translation = {
       method: 'How to apply',
     },
     offline: {
-      title: 'No internet connection',
-      text: 'The photo is saved. We will send it for checking when the connection is back.',
+      title: 'No connection to the server',
+      text: 'The photo is saved on the phone. When the connection is back, send it from the queue.',
       queued: 'In the queue: {{count}}',
+      open: 'Open the queue',
     },
     queue: {
       title: 'Not sent yet',

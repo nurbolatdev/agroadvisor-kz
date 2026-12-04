@@ -17,20 +17,23 @@ export default function TreatmentScreen() {
 
   if (!view) return <Redirect href={`/diagnosis/result/${id}`} />
   if (!hasTreatment(view)) return <Redirect href={`/diagnosis/result/${id}`} />
-  return <Plan code={view.top1.code} placeholder={view.placeholder} />
+  return <Plan id={id} code={view.top1.code} placeholder={view.placeholder} />
 }
 
-function Plan({ code, placeholder }: { code: string; placeholder: boolean }) {
+function Plan({ id, code, placeholder }: { id: string; code: string; placeholder: boolean }) {
   const { t } = useTranslation()
   const router = useRouter()
   const { state, reload } = useDiseaseDetail(code)
+  // the plan may be the first screen of the stack (restored after a restart): then back goes to the result
+  const back = () =>
+    router.canGoBack() ? router.back() : router.replace(`/diagnosis/result/${id}`)
 
   return (
     <Screen scroll>
       <BackHeader
         title={t('diagnosis.treatment.title')}
         backLabel={t('common.back')}
-        onBack={() => router.back()}
+        onBack={back}
       />
       {state.status === 'ready' ? (
         <AppText variant="small" color={colors.textMuted}>

@@ -10,27 +10,24 @@ import { agrochemistsRoute } from '@/features/agrochemists/route'
 import { askRoute } from '@/features/community/route'
 import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
+import { isCrop } from './crops'
 import { resultActions } from './resultActions'
 import { useRetake } from './useRetake'
 
 // Frame 12, the top part: the model could not tell (status unknown), most often because there is no plant of
 // this crop in the picture. One big action, "Retake". The other next steps come from `resultActions` and
 // stay below it as lighter buttons.
-export function UnknownResult({
-  view,
-  hasPhoto,
-  onBack,
-}: {
-  view: DiagnosisResult
-  hasPhoto: boolean
-  onBack: () => void
-}) {
+export function UnknownResult({ view, onBack }: { view: DiagnosisResult; onBack: () => void }) {
   const { t } = useTranslation()
   const router = useRouter()
   const retake = useRetake(view.crop)
-  const actions = resultActions({ kind: 'unknown' }, { hasPhoto, features: FEATURE_FLAGS }).map(
-    (action) => action.type,
-  )
+  // the rule for `unknown` does not depend on the photo
+  const actions = resultActions(
+    { kind: 'unknown' },
+    { hasPhoto: true, features: FEATURE_FLAGS },
+  ).map((action) => action.type)
+  // a crop outside the list: the photo may be fine, the app just does not know this crop
+  const copy = isCrop(view.crop) ? 'unknown' : 'unsupported'
 
   return (
     <Screen scroll>
@@ -40,10 +37,10 @@ export function UnknownResult({
           <ScanLine size={sizes.successIcon} color={colors.warningStrong} />
         </View>
         <AppText variant="h1" style={styles.center}>
-          {t('diagnosis.result.unknown.title')}
+          {t(`diagnosis.result.${copy}.title`)}
         </AppText>
         <AppText color={colors.textMuted} style={styles.center}>
-          {t('diagnosis.result.unknown.text')}
+          {t(`diagnosis.result.${copy}.text`)}
         </AppText>
         {view.placeholder ? (
           <AppText variant="small" color={colors.danger} style={styles.center}>

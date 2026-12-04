@@ -27,6 +27,8 @@ export default function AnalysisScreen() {
   const retry = useDiagnosis((s) => s.retry)
   const reset = useDiagnosis((s) => s.reset)
   const queued = useDiagnosis((s) => s.queued.length)
+  // no answer at all from the server: the photo is kept in the queue (shown as an offline card)
+  const offline = failure?.messageKey === 'diagnosis.errors.network'
 
   useEffect(() => {
     if (phase === 'idle') void analyze()
@@ -91,15 +93,15 @@ export default function AnalysisScreen() {
         ) : null}
       </View>
 
-      {phase === 'failed' && failure?.messageKey === 'diagnosis.errors.network' ? (
-        <OfflineCard queued={queued} />
+      {phase === 'failed' && offline ? (
+        <View style={styles.block}>
+          <OfflineCard queued={queued} onOpenQueue={() => router.push('/diagnosis/queue')} />
+        </View>
       ) : null}
 
       {phase === 'failed' && failure ? (
         <View style={styles.block}>
-          {failure.messageKey === 'diagnosis.errors.network' ? null : (
-            <AppText color={colors.danger}>{t(failure.messageKey)}</AppText>
-          )}
+          {offline ? null : <AppText color={colors.danger}>{t(failure.messageKey)}</AppText>}
           {failure.action === 'retry' && wait > 0 ? (
             <AppText variant="small" color={colors.textMuted}>
               {t('diagnosis.analysis.retryIn', { seconds: wait })}

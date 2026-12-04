@@ -24,12 +24,14 @@ export function splitMain(treatments: readonly Treatment[]): {
   return { main, others: treatments.filter((treatment) => treatment !== main) }
 }
 
-// The way of use as numbered steps: the reference sends one text, a step is a sentence (or a line).
+// The way of use as steps: the reference sends one text, a step is a line or a sentence. A sentence ends at
+// a full stop followed by a capital letter, so "t.e. up to 10 h." and "2.5 g/l" are not cut; a number the
+// text already has in front of a step ("1.", "2)") is dropped, the screen numbers the steps itself.
 export function methodSteps(method: string | null | undefined): string[] {
   if (!method) return []
   return method
-    .split(/\n+|(?<=[.!?])\s+/)
-    .map((step) => step.trim())
+    .split(/\n+|(?<=[.!?])\s+(?=[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ]|\d+[.)]\s)/)
+    .map((step) => step.replace(/^\d+[.)]\s*/, '').trim())
     .filter((step) => step !== '')
 }
 

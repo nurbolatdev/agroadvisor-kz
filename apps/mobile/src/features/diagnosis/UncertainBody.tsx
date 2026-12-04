@@ -16,17 +16,16 @@ import { type ResultAction, resultActions } from './resultActions'
 import type { ResultScreen } from './resultScreen'
 import { useRetake } from './useRetake'
 
-// the unsure answer with variants (low_confidence) has its own screen, LowConfidenceResult
-type UncertainScreen = Exclude<ResultScreen, { kind: 'ok' | 'lowConfidence' }>
+// low_confidence and unknown have their own screens (LowConfidenceResult, UnknownResult)
+type UncertainScreen = Exclude<ResultScreen, { kind: 'ok' | 'lowConfidence' | 'unknown' }>
 
 function useCropName() {
   const { t } = useTranslation()
   return (code: string) => (isCrop(code) ? t(`diagnosis.crops.${code}`) : code)
 }
 
-// The result when the model is not sure (low_confidence, unknown, crop_mismatch). No treatment is shown,
-// not even for the top class: the farmer gets the possible variants or the next step. The layout of the
-// buttons comes from `resultActions`.
+// The result of a photo that looks like another crop (crop_mismatch). No treatment is shown; the farmer gets
+// the next step. The layout of the buttons comes from `resultActions`.
 export function UncertainBody({
   view,
   screen,

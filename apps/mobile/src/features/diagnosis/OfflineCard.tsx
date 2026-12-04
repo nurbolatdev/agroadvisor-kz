@@ -2,12 +2,12 @@ import { WifiOff } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import { AppText } from '@/components/ui'
+import { AppText, Button } from '@/components/ui'
 import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
 // Frame 12, the bottom part: there is no connection, the photo is kept on the phone and goes out when the
 // connection is back. `queued` is the number of diagnoses waiting in the queue.
-export function OfflineCard({ queued }: { queued: number }) {
+export function OfflineCard({ queued, onOpenQueue }: { queued: number; onOpenQueue: () => void }) {
   const { t } = useTranslation()
   return (
     <View style={styles.card}>
@@ -22,6 +22,14 @@ export function OfflineCard({ queued }: { queued: number }) {
             <View style={styles.dot} />
             <AppText variant="small">{t('diagnosis.offline.queued', { count: queued })}</AppText>
           </View>
+        ) : null}
+        {queued > 0 ? (
+          <Button
+            label={t('diagnosis.offline.open')}
+            variant="ghost"
+            compact
+            onPress={onOpenQueue}
+          />
         ) : null}
       </View>
     </View>

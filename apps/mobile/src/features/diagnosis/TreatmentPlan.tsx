@@ -56,16 +56,26 @@ export function TreatmentPlan({
             {steps.length > 0 ? (
               <View style={styles.steps}>
                 <AppText variant="h2">{t('diagnosis.treatment.steps')}</AppText>
-                {steps.map((step, index) => (
-                  <View key={`${index}-${step}`} style={styles.step}>
-                    <View style={styles.number}>
-                      <AppText variant="caption" color={colors.white}>
-                        {index + 1}
-                      </AppText>
+                {steps.length === 1 ? (
+                  // one step is a text, not a list of one
+                  <AppText>{steps[0]}</AppText>
+                ) : (
+                  steps.map((step, index) => (
+                    <View
+                      key={`${index}-${step}`}
+                      accessible
+                      accessibilityLabel={`${index + 1}. ${step}`}
+                      style={styles.step}
+                    >
+                      <View style={styles.number}>
+                        <AppText variant="caption" color={colors.white}>
+                          {index + 1}
+                        </AppText>
+                      </View>
+                      <AppText style={styles.stepText}>{step}</AppText>
                     </View>
-                    <AppText style={styles.stepText}>{step}</AppText>
-                  </View>
-                ))}
+                  ))
+                )}
               </View>
             ) : null}
           </>
@@ -141,7 +151,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   steps: { gap: spacing.md },
-  step: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  step: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   number: {
     width: sizes.stepMark,
     height: sizes.stepMark,
