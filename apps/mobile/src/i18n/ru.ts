@@ -1008,10 +1008,16 @@ export const ru = {
     },
     next: 'Дальше',
     camera: {
-      title: 'Сфотографируйте лист',
-      hint: 'Поместите больной лист в рамку. Дневной свет, без вспышки',
+      // under the frame (screen 08)
+      title: 'Поместите поражённый лист в рамку',
+      hint: 'Снимайте при дневном свете, без тени',
+      // the crop chosen in the first step, in the pill at the top
+      crop: 'Культура: {{crop}}',
+      close: 'Закрыть камеру',
+      flash: 'Вспышка',
       shoot: 'Сделать фото',
       gallery: 'Выбрать из галереи',
+      galleryShort: 'Галерея',
       permissionTitle: 'Нужен доступ к камере',
       permissionText:
         'Камера нужна, чтобы сфотографировать больной лист. Можно выбрать фото из галереи',
