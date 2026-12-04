@@ -1,6 +1,6 @@
 import type { Treatment } from '@/api/diseases'
 
-import { defaultTab, groupTreatments } from './treatments'
+import { defaultTab, groupTreatments, methodSteps, splitMain } from './treatments'
 
 const chemical = (product: string): Treatment => ({ product, type: 'chemical' })
 const biological = (product: string): Treatment => ({ product, type: 'biological' })
@@ -20,5 +20,30 @@ describe('treatment plan', () => {
     expect(defaultTab(groupTreatments([chemical('a'), biological('b')]))).toBe('chemical')
     expect(defaultTab(groupTreatments([biological('b')]))).toBe('biological')
     expect(defaultTab(groupTreatments([]))).toBe('chemical')
+  })
+
+  it('puts the first chemical treatment first and keeps the rest in order', () => {
+    const { main, others } = splitMain([biological('b'), chemical('a'), chemical('c')])
+    expect(main?.product).toBe('a')
+    expect(others.map((t) => t.product)).toEqual(['b', 'c'])
+  })
+
+  it('has no main treatment when there are none', () => {
+    expect(splitMain([])).toEqual({ main: null, others: [] })
+  })
+})
+
+describe('method steps', () => {
+  it('makes a step of each sentence and each line', () => {
+    expect(methodSteps('Remove leaves. Spray in the morning.\nRepeat in 10 days')).toEqual([
+      'Remove leaves.',
+      'Spray in the morning.',
+      'Repeat in 10 days',
+    ])
+  })
+
+  it('gives no steps for an empty method', () => {
+    expect(methodSteps(null)).toEqual([])
+    expect(methodSteps('  ')).toEqual([])
   })
 })

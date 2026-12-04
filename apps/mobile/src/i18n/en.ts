@@ -1056,8 +1056,13 @@ export const en: Translation = {
       home: 'Home',
     },
     treatment: {
-      title: 'Treatment plan',
-      open: 'Treatment plan',
+      title: 'How to treat',
+      open: 'How to treat',
+      main: 'Main',
+      steps: 'How to apply',
+      others: 'Other products',
+      safetyLabel: 'Safety:',
+      findShops: 'Find in shops',
       loadFailed: 'Could not load the treatment from the reference',
       safety:
         'Check the dosage against the product label. Wear protective equipment. If in doubt, ask an agronomist.',
