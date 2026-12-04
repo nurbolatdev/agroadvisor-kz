@@ -15,7 +15,7 @@ import { chatFilters, filterChats, type ChatFilter } from './helpers'
 import { useChats } from './useChats'
 
 // The chats tab (screens 17b for a farmer, 17c for an agrochemist): every conversation that was accepted, the
-// latest first, in one white card with a search by the name and the filter "unread". A farmer also gets the
+// latest first, in one white card with a search by the name and filters (a farmer: "unread"; an agrochemist: "active" and "closed"). A farmer also gets the
 // way to find a new agrochemist, because a chat starts only from a sent diagnosis.
 export function ChatsScreen() {
   const { t } = useTranslation()

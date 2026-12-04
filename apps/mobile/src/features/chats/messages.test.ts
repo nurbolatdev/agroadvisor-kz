@@ -50,7 +50,7 @@ describe('day separator', () => {
     expect(dayLabel(new Date(2026, 8, 24, 9, 41).toISOString(), now, 'en')).toBe('today')
     expect(dayLabel(new Date(2026, 8, 23, 23, 59).toISOString(), now, 'en')).toBe('yesterday')
     const older = dayLabel(new Date(2026, 8, 1, 10, 0).toISOString(), now, 'en')
-    expect(older).toEqual({ date: expect.stringContaining('1') })
+    expect(older).toEqual({ date: 'September 1' })
   })
 
   it('has no label for an unreadable time', () => {

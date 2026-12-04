@@ -33,6 +33,24 @@ describe('Composer', () => {
     expect(base.onSend).not.toHaveBeenCalled()
   })
 
+  it('puts a quick reply in once, within the limit, and not into a blocked field', async () => {
+    const replies = [{ label: 'Попросить фото', text: 'Пришлите фото.' }]
+    const { rerender } = await render(<Composer {...base} quickReplies={replies} maxLength={20} />)
+
+    await fireEvent.press(screen.getByText('Попросить фото'))
+    await fireEvent.press(screen.getByText('Попросить фото'))
+    expect(screen.getByPlaceholderText('Сообщение').props.value).toBe('Пришлите фото.')
+
+    await fireEvent.changeText(screen.getByPlaceholderText('Сообщение'), 'Здравствуйте, Ерлан!')
+    await fireEvent.press(screen.getByText('Попросить фото'))
+    expect(screen.getByPlaceholderText('Сообщение').props.value.length).toBeLessThanOrEqual(20)
+
+    await fireEvent.changeText(screen.getByPlaceholderText('Сообщение'), '')
+    await rerender(<Composer {...base} disabled quickReplies={replies} maxLength={20} />)
+    await fireEvent.press(screen.getByText('Попросить фото'))
+    expect(screen.getByPlaceholderText('Сообщение').props.value).toBe('')
+  })
+
   it('leaves out the attach button when there is no handler and takes its own texts', async () => {
     await render(<Composer {...base} placeholder="Ваш ответ…" sendLabel="Ответить" maxLength={5} />)
 

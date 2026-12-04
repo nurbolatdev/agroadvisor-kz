@@ -58,10 +58,15 @@ export function Composer({
               label={reply.label}
               selected={false}
               onPress={() => {
-                // a ready sentence goes into the field, the person reads it and sends it
-                setText((now) =>
-                  now.trim() === '' ? reply.text : `${now.trimEnd()} ${reply.text}`,
-                )
+                // not into a field that cannot be edited (the chat loads, a message is on its way)
+                if (blocked) return
+                // a ready sentence goes into the field, the person reads it and sends it; once, and within
+                // the limit of a message
+                setText((now) => {
+                  if (now.includes(reply.text)) return now
+                  const next = now.trim() === '' ? reply.text : `${now.trimEnd()} ${reply.text}`
+                  return next.slice(0, maxLength)
+                })
                 onEdit()
               }}
             />
@@ -125,7 +130,7 @@ const styles = StyleSheet.create({
   side: { width: sizes.touch, height: sizes.touch, alignItems: 'center', justifyContent: 'center' },
   input: {
     flex: 1,
-    maxHeight: 120,
+    maxHeight: sizes.composerMax,
     minHeight: sizes.touch,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,

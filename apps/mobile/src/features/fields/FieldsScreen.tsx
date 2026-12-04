@@ -28,7 +28,7 @@ export function FieldsScreen() {
 
   const cropName = (field: Field) =>
     isCrop(field.crop) ? t(`diagnosis.crops.${field.crop}`) : field.crop
-  // "2,5 ga · A-2": the area, then the name of the field (the frame has the district there, which the server
+  // "2,5 ha · A-2": the area, then the name of the field (the frame has the district there, which the server
   // does not send for a field)
   const line = (field: Field) =>
     `${formatArea(field.area, i18n.language)} ${t(`fields.units.${field.areaUnit}`)} · ${field.name}`
