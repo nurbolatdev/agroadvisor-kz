@@ -49,8 +49,9 @@ export function OkResult({
   // while the reference loads or when it fails, the diagnosis is still there: it shows the class code
   const name = ready ? state.detail.disease.name : view.top1.code
   const latin = ready ? state.detail.disease.latinName : null
-  // a healthy leaf is an answer too: no alarm and nothing to buy
-  const healthy = ready && state.detail.disease.kind === 'healthy'
+  // a healthy leaf is an answer too: no alarm and nothing to buy. It is told by the class code (the classes
+  // are named "<crop>__healthy"), so it holds while the reference is still loading or has failed.
+  const healthy = view.top1.code.endsWith('__healthy')
   const cropName = isCrop(view.crop) ? t(`diagnosis.crops.${view.crop}`) : view.crop
   const description = ready ? shortSymptoms(state.detail.symptoms, 1)[0] : undefined
   const confidence = view.top1.confidence
