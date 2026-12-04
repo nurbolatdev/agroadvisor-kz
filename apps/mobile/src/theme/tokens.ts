@@ -71,6 +71,14 @@ export const sizes = {
   thumb: 56,
   // the round camera button in the middle of the bottom bar
   fab: 60,
+  // the photo under analysis (frame 09), the round mark of a step in its list, and the scan line over the photo
+  analysisPhoto: 220,
+  stepMark: 28,
+  // the small dot before "In the queue" on the offline card (frame 12)
+  dot: 8,
+  // the photo at the top of the result screen (frame 10)
+  resultPhoto: 280,
+  scanLine: 3,
   // the camera screen (frame 08): the ring of the shutter (the white disc in it is `fab`), the arm and the
   // stroke of the corner brackets of the frame
   shutter: 76,

@@ -38,6 +38,13 @@ describe('which result screen a diagnosis gets', () => {
     expect(resolveResultScreen(view('unknown'))).toEqual({ kind: 'unknown' })
   })
 
+  it('a crop outside the MVP list is unknown for that reason, whatever the status', () => {
+    expect(resolveResultScreen({ ...view('ok'), crop: 'banana' })).toEqual({
+      kind: 'unknown',
+      reason: 'unsupportedCrop',
+    })
+  })
+
   it('crop_mismatch names the crop the model sees', () => {
     expect(resolveResultScreen(view('crop_mismatch', 'potato'))).toEqual({
       kind: 'cropMismatch',
@@ -61,7 +68,7 @@ describe('a crop outside the MVP list', () => {
   it('behaves like unknown for every status and has no treatment', () => {
     for (const status of ['ok', 'low_confidence', 'unknown', 'crop_mismatch'] as const) {
       const odd = { ...view(status), crop: 'banana' }
-      expect(resolveResultScreen(odd)).toEqual({ kind: 'unknown' })
+      expect(resolveResultScreen(odd)).toEqual({ kind: 'unknown', reason: 'unsupportedCrop' })
       expect(hasTreatment(odd)).toBe(false)
     }
   })

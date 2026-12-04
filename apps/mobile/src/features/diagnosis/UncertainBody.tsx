@@ -8,25 +8,24 @@ import { AppText, Button, Chip } from '@/components/ui'
 import { FEATURE_FLAGS } from '@/features/access/featureAccess'
 import { agrochemistsRoute } from '@/features/agrochemists/route'
 import { askRoute } from '@/features/community/route'
-import { useDiseaseDetail } from '@/features/diseases/useDiseaseDetail'
-import { shortSymptoms } from '@/features/diseases/symptoms'
 import { useDiagnosis } from '@/services'
 import { colors, spacing } from '@/theme/tokens'
 
 import { CROPS, type Crop, isCrop } from './crops'
 import { type ResultAction, resultActions } from './resultActions'
 import type { ResultScreen } from './resultScreen'
+import { useRetake } from './useRetake'
 
-type UncertainScreen = Exclude<ResultScreen, { kind: 'ok' }>
+// low_confidence and unknown have their own screens (LowConfidenceResult, UnknownResult)
+type UncertainScreen = Exclude<ResultScreen, { kind: 'ok' | 'lowConfidence' | 'unknown' }>
 
 function useCropName() {
   const { t } = useTranslation()
   return (code: string) => (isCrop(code) ? t(`diagnosis.crops.${code}`) : code)
 }
 
-// The result when the model is not sure (low_confidence, unknown, crop_mismatch). No treatment is shown,
-// not even for the top class: the farmer gets the possible variants or the next step. The layout of the
-// buttons comes from `resultActions`.
+// The result of a photo that looks like another crop (crop_mismatch). No treatment is shown; the farmer gets
+// the next step. The layout of the buttons comes from `resultActions`.
 export function UncertainBody({
   view,
   screen,
@@ -39,7 +38,7 @@ export function UncertainBody({
   const { t } = useTranslation()
   const router = useRouter()
   const cropName = useCropName()
-  const selectCrop = useDiagnosis((s) => s.selectCrop)
+  const retake = useRetake(view.crop)
   const reanalyze = useDiagnosis((s) => s.reanalyze)
   const [choosing, setChoosing] = useState(false)
 
@@ -57,13 +56,7 @@ export function UncertainBody({
   const run = (action: ResultAction) => {
     switch (action.type) {
       case 'retake':
-        // a crop the app does not know cannot be kept for the next photo: the farmer picks one again
-        if (isCrop(view.crop)) {
-          selectCrop(view.crop)
-          router.replace('/diagnosis/camera')
-        } else {
-          router.replace('/diagnosis')
-        }
+        retake()
         return
       case 'useCrop':
         analyzeAs(action.crop)
@@ -88,20 +81,6 @@ export function UncertainBody({
       <AppText color={colors.textMuted}>
         {t('diagnosis.result.crop')}: {cropName(view.crop)}
       </AppText>
-
-      {screen.kind === 'lowConfidence' ? (
-        <View style={styles.rows}>
-          {screen.candidates
-            .filter((candidate) => candidate.code !== 'unknown')
-            .map((candidate) => (
-              <Candidate
-                key={candidate.code}
-                code={candidate.code}
-                confidence={candidate.confidence}
-              />
-            ))}
-        </View>
-      ) : null}
 
       {screen.kind === 'cropMismatch' && screen.detectedCrop ? (
         <AppText variant="h2">
@@ -157,34 +136,8 @@ export function UncertainBody({
   )
 }
 
-// One possible variant: name from the reference (the class code if the reference does not answer), the
-// share, and the first signs to compare with the leaf. It does not open a card and offers no treatment.
-function Candidate({ code, confidence }: { code: string; confidence: number }) {
-  const { t } = useTranslation()
-  const { state } = useDiseaseDetail(code)
-  const name = state.status === 'ready' ? state.detail.disease.name : code
-  const signs = state.status === 'ready' ? shortSymptoms(state.detail.symptoms) : []
-
-  return (
-    <View style={styles.candidate}>
-      <AppText variant="h2">
-        {name} · {Math.round(confidence * 100)}%
-      </AppText>
-      <AppText variant="small" color={colors.textMuted}>
-        {t('diagnosis.result.possible')}
-      </AppText>
-      {signs.map((line) => (
-        <AppText key={line} variant="small">
-          • {line}
-        </AppText>
-      ))}
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   rows: { gap: spacing.sm },
   actions: { gap: spacing.sm, marginTop: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  candidate: { gap: spacing.xs },
 })

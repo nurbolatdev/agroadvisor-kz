@@ -2,13 +2,14 @@ import { Redirect, useRouter } from 'expo-router'
 import { Check } from 'lucide-react-native'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Image, StyleSheet, View } from 'react-native'
 
-import { AppText, Button, ProgressBar, Screen } from '@/components/ui'
-import { STEPS, progressOf, stepStates } from '@/features/diagnosis/steps'
+import { AppText, Button, Screen } from '@/components/ui'
+import { OfflineCard } from '@/features/diagnosis/OfflineCard'
+import { STEPS, stepStates } from '@/features/diagnosis/steps'
 import { useAfter, useCountdown } from '@/features/diagnosis/timers'
 import { useDiagnosis } from '@/services'
-import { colors, sizes, spacing } from '@/theme/tokens'
+import { colors, fonts, radii, sizes, spacing } from '@/theme/tokens'
 
 // After this long without an answer the screen says that the network is slow.
 const SLOW_AFTER_MS = 15_000
@@ -24,6 +25,10 @@ export default function AnalysisScreen() {
   const failure = useDiagnosis((s) => s.failure)
   const analyze = useDiagnosis((s) => s.analyze)
   const retry = useDiagnosis((s) => s.retry)
+  const reset = useDiagnosis((s) => s.reset)
+  const queued = useDiagnosis((s) => s.queued.length)
+  // no answer at all from the server: the photo is kept in the queue (shown as an offline card)
+  const offline = failure?.messageKey === 'diagnosis.errors.network'
 
   useEffect(() => {
     if (phase === 'idle') void analyze()
@@ -41,40 +46,62 @@ export default function AnalysisScreen() {
 
   return (
     <Screen scroll>
-      <AppText variant="h1" color={colors.primaryDark}>
-        {t('diagnosis.analysis.title')}
-      </AppText>
+      <View style={styles.center}>
+        <View style={styles.photo}>
+          {photo ? <Image source={{ uri: photo.uri }} style={styles.image} /> : null}
+          <View style={styles.scanLine} />
+        </View>
+        <AppText variant="h1" color={colors.primaryDark} style={styles.centered}>
+          {t('diagnosis.analysis.title')}
+        </AppText>
+        <AppText variant="small" color={colors.textMuted} style={styles.centered}>
+          {t('diagnosis.analysis.subtitle')}
+        </AppText>
 
-      {phase !== 'done' ? (
-        <View style={styles.block}>
-          <ProgressBar value={progressOf(phase)} />
+        {phase !== 'done' ? (
           <View style={styles.steps}>
-            {STEPS.map((key) => (
-              <View key={key} style={styles.step}>
-                <View style={styles.marker}>
-                  {states[key] === 'done' ? (
-                    <Check size={sizes.iconSm} color={colors.primary} />
-                  ) : states[key] === 'current' && phase !== 'failed' ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
-                  ) : null}
+            {STEPS.map((key) => {
+              const state = states[key]
+              const label =
+                key === 'prepare' && state === 'done'
+                  ? t('diagnosis.analysis.steps.prepareDone')
+                  : t(`diagnosis.analysis.steps.${key}`)
+              return (
+                <View key={key} style={styles.step}>
+                  <View style={[styles.marker, state === 'done' && styles.markerDone]}>
+                    {state === 'done' ? (
+                      <Check size={sizes.iconSm} color={colors.white} />
+                    ) : state === 'current' && phase !== 'failed' ? (
+                      <ActivityIndicator size="small" color={colors.primary} />
+                    ) : null}
+                  </View>
+                  <AppText
+                    style={state === 'current' ? styles.current : undefined}
+                    color={state === 'pending' ? colors.textMuted : colors.text}
+                  >
+                    {label}
+                  </AppText>
                 </View>
-                <AppText color={states[key] === 'pending' ? colors.textMuted : colors.text}>
-                  {t(`diagnosis.analysis.steps.${key}`)}
-                </AppText>
-              </View>
-            ))}
+              )
+            })}
+            {slow ? (
+              <AppText variant="small" color={colors.textMuted}>
+                {t('diagnosis.analysis.slow')}
+              </AppText>
+            ) : null}
           </View>
-          {slow ? (
-            <AppText variant="small" color={colors.textMuted}>
-              {t('diagnosis.analysis.slow')}
-            </AppText>
-          ) : null}
+        ) : null}
+      </View>
+
+      {phase === 'failed' && offline ? (
+        <View style={styles.block}>
+          <OfflineCard queued={queued} onOpenQueue={() => router.push('/diagnosis/queue')} />
         </View>
       ) : null}
 
       {phase === 'failed' && failure ? (
         <View style={styles.block}>
-          <AppText color={colors.danger}>{t(failure.messageKey)}</AppText>
+          {offline ? null : <AppText color={colors.danger}>{t(failure.messageKey)}</AppText>}
           {failure.action === 'retry' && wait > 0 ? (
             <AppText variant="small" color={colors.textMuted}>
               {t('diagnosis.analysis.retryIn', { seconds: wait })}
@@ -97,6 +124,19 @@ export default function AnalysisScreen() {
         </View>
       ) : null}
 
+      {/* leaving starts the flow over: `reset` bumps the flow, so an answer that arrives late is dropped */}
+      <View style={styles.cancel}>
+        <Button
+          label={t('diagnosis.analysis.cancel')}
+          variant="ghost"
+          onPress={() => {
+            // leave first: after the reset there is no photo, and this screen would redirect itself
+            router.replace('/diagnosis')
+            reset()
+          }}
+        />
+      </View>
+
       {/* the answer, whatever its status, is shown by the result screen; only its id goes in the route */}
       {phase === 'done' && result ? <Redirect href={`/diagnosis/result/${result.id}`} /> : null}
     </Screen>
@@ -104,9 +144,33 @@ export default function AnalysisScreen() {
 }
 
 const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  photo: {
+    width: sizes.analysisPhoto,
+    height: sizes.analysisPhoto,
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+    backgroundColor: colors.primarySoft,
+    justifyContent: 'center',
+    marginBottom: spacing.lg,
+  },
+  image: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  scanLine: { height: sizes.scanLine, backgroundColor: colors.primarySoft, opacity: 0.9 },
+  centered: { textAlign: 'center' },
   block: { marginTop: spacing.xl, gap: spacing.lg },
-  steps: { gap: spacing.md },
+  steps: { alignSelf: 'stretch', gap: spacing.md, marginTop: spacing.lg },
   step: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  marker: { width: sizes.icon, alignItems: 'center' },
+  marker: {
+    width: sizes.stepMark,
+    height: sizes.stepMark,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  markerDone: { backgroundColor: colors.primary, borderColor: colors.primary },
+  current: { fontFamily: fonts.semibold },
   actions: { gap: spacing.sm },
+  cancel: { marginTop: spacing.lg },
 })

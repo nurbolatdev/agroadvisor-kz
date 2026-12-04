@@ -59,7 +59,7 @@ export function TreatmentList({ treatments }: { treatments: readonly Treatment[]
   )
 }
 
-function TreatmentCard({ treatment }: { treatment: Treatment }) {
+export function TreatmentCard({ treatment }: { treatment: Treatment }) {
   const { t } = useTranslation()
   const rows: [string, string | null | undefined][] = [
     [t('diagnosis.treatment.activeIngredient'), treatment.activeIngredient],

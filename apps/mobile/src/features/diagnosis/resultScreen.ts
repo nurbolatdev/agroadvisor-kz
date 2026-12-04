@@ -10,13 +10,14 @@ export type ResultScreen =
   // no treatment, not even for the top class: each of the top 3 is only a possible variant
   | { kind: 'lowConfidence'; candidates: DiagnosisResult['top3'] }
   // the model could not tell; no class is shown as a diagnosis
-  | { kind: 'unknown' }
+  // `reason` is set when the crop of the diagnosis is outside the MVP list (the photo itself may be fine)
+  | { kind: 'unknown'; reason?: 'unsupportedCrop' }
   // the photo looks like another crop; `detectedCrop` is null when it is not one of ours
   | { kind: 'cropMismatch'; detectedCrop: Crop | null }
 
 export function resolveResultScreen(view: DiagnosisResult): ResultScreen {
   // a crop outside the MVP list cannot be analyzed again or get a plan: it is treated as "unknown"
-  if (!isCrop(view.crop)) return { kind: 'unknown' }
+  if (!isCrop(view.crop)) return { kind: 'unknown', reason: 'unsupportedCrop' }
   const status: DiagnosisStatus = view.status
   switch (status) {
     case 'ok':

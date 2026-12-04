@@ -13,6 +13,28 @@ export function groupTreatments(treatments: readonly Treatment[]): TreatmentPlan
   return plan
 }
 
+// The treatment the plan puts first (frame 13, "Main"): the first of the tab that opens first. The others
+// are the rest, in the order of the reference. No treatments, no main one.
+export function splitMain(treatments: readonly Treatment[]): {
+  main: Treatment | null
+  others: Treatment[]
+} {
+  const plan = groupTreatments(treatments)
+  const main = plan[defaultTab(plan)][0] ?? null
+  return { main, others: treatments.filter((treatment) => treatment !== main) }
+}
+
+// The way of use as steps: the reference sends one text, a step is a line or a sentence. A sentence ends at
+// a full stop followed by a capital letter, so "t.e. up to 10 h." and "2.5 g/l" are not cut; a number the
+// text already has in front of a step ("1.", "2)") is dropped, the screen numbers the steps itself.
+export function methodSteps(method: string | null | undefined): string[] {
+  if (!method) return []
+  return method
+    .split(/\n+|(?<=[.!?])\s+(?=[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ]|\d+[.)]\s)/)
+    .map((step) => step.replace(/^\d+[.)]\s*/, '').trim())
+    .filter((step) => step !== '')
+}
+
 // The tab that opens first: chemical, unless it is empty and the biological one is not.
 export function defaultTab(plan: TreatmentPlan): TreatmentType {
   return plan.chemical.length === 0 && plan.biological.length > 0 ? 'biological' : 'chemical'
