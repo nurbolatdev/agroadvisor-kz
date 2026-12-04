@@ -1028,6 +1028,7 @@ export const en: Translation = {
         useCrop: 'Analyze as {{crop}}',
         askAgronomist: 'Ask an agronomist',
         askCommunity: 'Ask the community',
+        buy: 'Where to buy the product',
         offlineHint: 'Show the photo to an agronomist or at a local agro shop',
       },
       crop: 'Crop',
