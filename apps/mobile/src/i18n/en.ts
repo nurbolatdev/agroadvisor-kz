@@ -1023,6 +1023,7 @@ export const en: Translation = {
         analyze: 'Looking for signs of disease',
         done: 'Choosing the treatment',
       },
+      state: { done: 'done', current: 'in progress', pending: 'waiting', failed: 'failed' },
       slow: 'The network is slow, still waiting…',
       retry: 'Try again',
       retryIn: 'You can try again in {{seconds}} s',
