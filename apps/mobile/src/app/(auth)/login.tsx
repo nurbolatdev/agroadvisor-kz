@@ -1,19 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link } from 'expo-router'
+import { Link, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 
-import { AppText, Button, Screen } from '@/components/ui'
+import { AppText, BackHeader, Button, Screen } from '@/components/ui'
 import { toFormFailure } from '@/features/auth/errors'
 import { FormField } from '@/features/auth/FormField'
 import { loginSchema, type LoginForm } from '@/features/auth/schemas'
 import { useSession } from '@/services'
-import { colors, spacing } from '@/theme/tokens'
+import { colors, fonts, spacing } from '@/theme/tokens'
 
 export default function LoginScreen() {
   const { t } = useTranslation()
+  const router = useRouter()
   const login = useSession((s) => s.login)
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -38,9 +39,13 @@ export default function LoginScreen() {
 
   return (
     <Screen scroll>
-      <AppText variant="display" color={colors.primaryDark} style={styles.title}>
+      {router.canGoBack() ? (
+        <BackHeader backLabel={t('common.back')} onBack={() => router.back()} />
+      ) : null}
+      <AppText variant="h1" color={colors.primaryDark} style={styles.title}>
         {t('auth.loginTitle')}
       </AppText>
+      <AppText color={colors.textMuted}>{t('auth.loginHint')}</AppText>
 
       <View style={styles.form}>
         <FormField
@@ -69,17 +74,32 @@ export default function LoginScreen() {
         <Button label={t('auth.signIn')} onPress={onSubmit} loading={formState.isSubmitting} />
       </View>
 
-      <Link href="/register" style={styles.link}>
-        <AppText variant="small" color={colors.primary}>
-          {t('auth.noAccount')}
+      <View style={styles.footer}>
+        <AppText variant="small" color={colors.textMuted}>
+          {t('auth.noAccountText')}
         </AppText>
-      </Link>
+        <Link href="/register" style={styles.link}>
+          <AppText variant="small" color={colors.primary} style={styles.linkText}>
+            {t('auth.signUpLink')}
+          </AppText>
+        </Link>
+      </View>
     </Screen>
   )
 }
 
 const styles = StyleSheet.create({
-  title: { marginTop: spacing.xxl },
-  form: { gap: spacing.lg, marginTop: spacing.xl },
-  link: { marginTop: spacing.xl, paddingVertical: spacing.md, alignSelf: 'center' },
+  title: { marginTop: spacing.lg },
+  form: { gap: spacing.lg, marginTop: spacing.lg },
+  // the sign-up line stays at the bottom of the screen, as in the frame
+  footer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: 'auto',
+    paddingTop: spacing.xl,
+  },
+  link: { paddingVertical: spacing.md },
+  linkText: { fontFamily: fonts.semibold },
 })
