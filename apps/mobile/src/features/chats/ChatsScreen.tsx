@@ -11,7 +11,7 @@ import { useProfile } from '@/services'
 import { colors, radii, spacing } from '@/theme/tokens'
 
 import { ChatRow } from './ChatRow'
-import { filterChats, type ChatFilter } from './helpers'
+import { chatFilters, filterChats, type ChatFilter } from './helpers'
 import { useChats } from './useChats'
 
 // The chats tab (screens 17b for a farmer, 17c for an agrochemist): every conversation that was accepted, the
@@ -52,16 +52,14 @@ export function ChatsScreen() {
         />
       </View>
       <View style={styles.chips}>
-        <Chip
-          label={t('chats.filterAll')}
-          selected={filter === 'all'}
-          onPress={() => setFilter('all')}
-        />
-        <Chip
-          label={t('chats.filterUnread')}
-          selected={filter === 'unread'}
-          onPress={() => setFilter('unread')}
-        />
+        {chatFilters(agrochemist).map((name) => (
+          <Chip
+            key={name}
+            label={t(`chats.filters.${name}`)}
+            selected={filter === name}
+            onPress={() => setFilter(name)}
+          />
+        ))}
       </View>
 
       <ScrollView
