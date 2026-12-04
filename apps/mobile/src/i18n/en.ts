@@ -990,10 +990,14 @@ export const en: Translation = {
     },
     next: 'Next',
     camera: {
-      title: 'Take a photo of the leaf',
-      hint: 'Put the sick leaf in the frame. Daylight, no flash',
+      title: 'Put the affected leaf in the frame',
+      hint: 'Shoot in daylight, without a shadow',
+      crop: 'Crop: {{crop}}',
+      close: 'Close the camera',
+      flash: 'Flash',
       shoot: 'Take photo',
       gallery: 'Choose from gallery',
+      galleryShort: 'Gallery',
       permissionTitle: 'Camera access is needed',
       permissionText:
         'The camera is needed to photograph a sick leaf. You can also pick a photo from the gallery',

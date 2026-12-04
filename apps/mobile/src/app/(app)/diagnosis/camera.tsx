@@ -1,15 +1,22 @@
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import * as ImagePicker from 'expo-image-picker'
 import { Redirect, useRouter } from 'expo-router'
+import { Image as ImageIcon, Leaf, X, Zap } from 'lucide-react-native'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Linking, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AppText, Button, Screen } from '@/components/ui'
+import {
+  RoundButton,
+  ShutterButton,
+  SideButton,
+  ViewfinderFrame,
+} from '@/features/diagnosis/CameraControls'
 import type { PickedPhoto } from '@/features/diagnosis/photo'
 import { useDiagnosis } from '@/services'
-import { colors, radii, spacing } from '@/theme/tokens'
+import { colors, fonts, radii, sizes, spacing } from '@/theme/tokens'
 
 // Screen 08, step 2: the camera with a frame, or a photo from the gallery.
 export default function CameraScreen() {
@@ -22,9 +29,11 @@ export default function CameraScreen() {
   const camera = useRef<CameraView>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [flash, setFlash] = useState(false)
 
   // The crop is chosen first; coming here without it (a restored screen) goes back.
   if (crop === null) return <Redirect href="/diagnosis" />
+  const cropName = t(`diagnosis.crops.${crop}`)
 
   const analyze = (photo: PickedPhoto) => {
     setPhoto(photo)
@@ -106,17 +115,38 @@ export default function CameraScreen() {
 
   return (
     <View style={styles.full}>
-      <CameraView ref={camera} facing="back" style={StyleSheet.absoluteFill} />
+      <CameraView
+        ref={camera}
+        facing="back"
+        flash={flash ? 'on' : 'off'}
+        style={StyleSheet.absoluteFill}
+      />
+      {/* the frame and the two lines under it, a little above the middle of the screen */}
       <View pointerEvents="none" style={styles.frameWrap}>
-        <View style={styles.frame} />
+        <ViewfinderFrame />
+        <View style={styles.caption}>
+          <AppText color={colors.white} style={styles.title}>
+            {t('diagnosis.camera.title')}
+          </AppText>
+          <AppText variant="small" color={colors.white} style={styles.hint}>
+            {t('diagnosis.camera.hint')}
+          </AppText>
+        </View>
       </View>
-      <View style={[styles.top, { paddingTop: insets.top + spacing.lg }]}>
-        <AppText variant="h2" color={colors.white}>
-          {t('diagnosis.camera.title')}
-        </AppText>
-        <AppText variant="small" color={colors.white}>
-          {t('diagnosis.camera.hint')}
-        </AppText>
+      <View style={[styles.top, { paddingTop: insets.top + spacing.sm }]}>
+        <RoundButton icon={X} label={t('diagnosis.camera.close')} onPress={() => router.back()} />
+        <View style={styles.cropPill}>
+          <Leaf size={sizes.iconSm} color={colors.white} />
+          <AppText variant="small" color={colors.white}>
+            {t('diagnosis.camera.crop', { crop: cropName })}
+          </AppText>
+        </View>
+        <RoundButton
+          icon={Zap}
+          label={t('diagnosis.camera.flash')}
+          selected={flash}
+          onPress={() => setFlash((on) => !on)}
+        />
       </View>
       <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.lg }]}>
         {message ? (
@@ -124,13 +154,23 @@ export default function CameraScreen() {
             {message}
           </AppText>
         ) : null}
-        <Button label={t('diagnosis.camera.shoot')} loading={busy} onPress={() => void shoot()} />
-        <Button
-          label={t('diagnosis.camera.gallery')}
-          variant="secondary"
-          disabled={busy}
-          onPress={() => void pickFromGallery()}
-        />
+        <View style={styles.controls}>
+          <View style={styles.leftCell}>
+            <SideButton
+              icon={ImageIcon}
+              label={t('diagnosis.camera.galleryShort')}
+              disabled={busy}
+              onPress={() => void pickFromGallery()}
+            />
+          </View>
+          <ShutterButton
+            label={t('diagnosis.camera.shoot')}
+            busy={busy}
+            onPress={() => void shoot()}
+          />
+          {/* the frame has "Tips" here, and there is no screen for it: an empty cell of the same width keeps the shutter in the middle */}
+          <View style={styles.rightCell} />
+        </View>
       </View>
     </View>
   )
@@ -140,13 +180,32 @@ const styles = StyleSheet.create({
   full: { flex: 1, backgroundColor: colors.primaryDark },
   gap: { marginTop: spacing.sm },
   actions: { marginTop: spacing.xl, gap: spacing.sm },
-  frameWrap: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-  frame: {
-    width: '78%',
-    aspectRatio: 1,
-    borderWidth: 3,
-    borderColor: colors.white,
-    borderRadius: radii.lg,
+  // centred above the controls of the bottom, so the frame stands a little above the middle as in the frame
+  frameWrap: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: sizes.shutter,
+  },
+  caption: {
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: spacing.xl,
+    paddingHorizontal: spacing.xl,
+  },
+  // the lines lie on the live picture: a shadow keeps them readable on a bright scene
+  title: {
+    fontFamily: fonts.semibold,
+    textAlign: 'center',
+    textShadowColor: colors.glassDark,
+    textShadowRadius: spacing.xs,
+    textShadowOffset: { width: 0, height: 1 },
+  },
+  hint: {
+    textAlign: 'center',
+    textShadowColor: colors.glassDark,
+    textShadowRadius: spacing.xs,
+    textShadowOffset: { width: 0, height: 1 },
   },
   top: {
     position: 'absolute',
@@ -154,15 +213,38 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     paddingHorizontal: spacing.lg,
-    gap: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cropPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    minHeight: sizes.controlCompact,
+    borderRadius: radii.pill,
+    backgroundColor: colors.glassDark,
   },
   bottom: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: spacing.lg,
-    gap: spacing.sm,
+    paddingHorizontal: spacing.xl,
+    gap: spacing.md,
   },
-  message: { textAlign: 'center' },
+  controls: { flexDirection: 'row', alignItems: 'center' },
+  // two cells of equal width on both sides of the shutter, so it stays in the middle whatever the label
+  leftCell: { flex: 1, alignItems: 'flex-start' },
+  rightCell: { flex: 1 },
+  // the error on a dark plate: it lies on the live picture
+  message: {
+    alignSelf: 'center',
+    textAlign: 'center',
+    overflow: 'hidden',
+    padding: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: colors.glassDark,
+  },
 })

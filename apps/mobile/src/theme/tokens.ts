@@ -22,6 +22,9 @@ export const colors = {
   glassBorder: 'rgba(255, 255, 255, 0.6)',
   // the dimming behind a sheet that slides over a screen
   glassScrim: 'rgba(0, 0, 0, 0.4)',
+  // the dark plate under buttons and text that lie over the live picture of the camera: 0.4 is not enough on
+  // a bright scene (white text 2.9:1), 0.6 keeps AA; not part of the palette (frame 08)
+  glassDark: 'rgba(0, 0, 0, 0.6)',
   // brand colors of the navigator tiles in the route choice sheet (frame 18b); not part of the palette
   brand2gis: '#1BA136',
   brandYandex: '#FC3F1D',
@@ -68,6 +71,11 @@ export const sizes = {
   thumb: 56,
   // the round camera button in the middle of the bottom bar
   fab: 60,
+  // the camera screen (frame 08): the ring of the shutter (the white disc in it is `fab`), the arm and the
+  // stroke of the corner brackets of the frame
+  shutter: 76,
+  bracketArm: 44,
+  bracketStroke: 4,
   // the leaf drawn on the green card of the home screen
   hero: 140,
   // the green tile with the sprout on the first launch screen, and the sprout in it
