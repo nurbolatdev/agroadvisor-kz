@@ -23,6 +23,16 @@ describe('Composer', () => {
     expect(screen.getByLabelText('Отправить')).toBeOnTheScreen()
   })
 
+  it('puts the text of a quick reply into the field without sending it', async () => {
+    await render(
+      <Composer {...base} quickReplies={[{ label: 'Попросить фото', text: 'Пришлите фото.' }]} />,
+    )
+
+    await fireEvent.press(screen.getByText('Попросить фото'))
+    expect(screen.getByPlaceholderText('Сообщение').props.value).toBe('Пришлите фото.')
+    expect(base.onSend).not.toHaveBeenCalled()
+  })
+
   it('leaves out the attach button when there is no handler and takes its own texts', async () => {
     await render(<Composer {...base} placeholder="Ваш ответ…" sendLabel="Ответить" maxLength={5} />)
 

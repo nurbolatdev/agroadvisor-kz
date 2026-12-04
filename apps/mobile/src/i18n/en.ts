@@ -329,6 +329,12 @@ export const en: Translation = {
       camera: 'Take a photo',
       gallery: 'From the gallery',
       placeholder: 'Message',
+      today: 'Today',
+      yesterday: 'Yesterday',
+      quick: {
+        askPhoto: 'Ask for a photo',
+        askPhotoText: 'Please send one more close-up photo of a leaf in daylight.',
+      },
       send: 'Send',
       older: 'Load earlier messages',
       notFound: 'This chat was not found',

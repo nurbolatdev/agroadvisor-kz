@@ -1,9 +1,10 @@
-import { Paperclip, Send } from 'lucide-react-native'
+import { Plus, Send } from 'lucide-react-native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native'
 
 import { CONSULTATION_TEXT_MAX } from '@/api/consultations'
+import { Chip } from '@/components/ui'
 import { colors, radii, sizes, spacing, typography } from '@/theme/tokens'
 
 type Props = {
@@ -18,6 +19,8 @@ type Props = {
   placeholder?: string
   sendLabel?: string
   maxLength?: number
+  // ready sentences shown above the line (the agrochemist's "Ask for a photo"); a tap puts the text into the field
+  quickReplies?: { label: string; text: string }[]
 }
 
 // The line at the bottom of the chat (screens 17, 17a): the attach button, the field and the send button.
@@ -31,6 +34,7 @@ export function Composer({
   placeholder,
   sendLabel,
   maxLength = CONSULTATION_TEXT_MAX,
+  quickReplies,
 }: Props) {
   const { t } = useTranslation()
   const [text, setText] = useState('')
@@ -45,52 +49,73 @@ export function Composer({
   }
 
   return (
-    <View style={styles.bar}>
-      {onAttach ? (
+    <View>
+      {quickReplies && quickReplies.length > 0 ? (
+        <View style={styles.quick}>
+          {quickReplies.map((reply) => (
+            <Chip
+              key={reply.label}
+              label={reply.label}
+              selected={false}
+              onPress={() => {
+                // a ready sentence goes into the field, the person reads it and sends it
+                setText((now) =>
+                  now.trim() === '' ? reply.text : `${now.trimEnd()} ${reply.text}`,
+                )
+                onEdit()
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+      <View style={styles.bar}>
+        {onAttach ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('chats.chat.attach')}
+            disabled={blocked}
+            hitSlop={spacing.sm}
+            onPress={onAttach}
+            style={styles.side}
+          >
+            <Plus size={sizes.icon} color={blocked ? colors.border : colors.textMuted} />
+          </Pressable>
+        ) : null}
+        <TextInput
+          accessibilityLabel={hint}
+          value={text}
+          onChangeText={(next) => {
+            setText(next)
+            onEdit()
+          }}
+          editable={!disabled}
+          multiline
+          maxLength={maxLength}
+          placeholder={hint}
+          placeholderTextColor={colors.textMuted}
+          style={styles.input}
+        />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('chats.chat.attach')}
+          accessibilityLabel={sendLabel ?? t('chats.chat.send')}
+          accessibilityState={{ disabled: blocked }}
           disabled={blocked}
-          hitSlop={spacing.sm}
-          onPress={onAttach}
-          style={styles.side}
+          onPress={() => void send()}
+          style={[styles.send, blocked && styles.sendOff]}
         >
-          <Paperclip size={sizes.icon} color={blocked ? colors.border : colors.textMuted} />
+          {sending ? (
+            <ActivityIndicator color={colors.white} />
+          ) : (
+            <Send size={sizes.iconMd} color={colors.white} />
+          )}
         </Pressable>
-      ) : null}
-      <TextInput
-        accessibilityLabel={hint}
-        value={text}
-        onChangeText={(next) => {
-          setText(next)
-          onEdit()
-        }}
-        editable={!disabled}
-        multiline
-        maxLength={maxLength}
-        placeholder={hint}
-        placeholderTextColor={colors.textMuted}
-        style={styles.input}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={sendLabel ?? t('chats.chat.send')}
-        accessibilityState={{ disabled: blocked }}
-        disabled={blocked}
-        onPress={() => void send()}
-        style={[styles.send, blocked && styles.sendOff]}
-      >
-        {sending ? (
-          <ActivityIndicator color={colors.white} />
-        ) : (
-          <Send size={sizes.iconMd} color={colors.white} />
-        )}
-      </Pressable>
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  quick: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingTop: spacing.sm },
   bar: {
     flexDirection: 'row',
     alignItems: 'flex-end',

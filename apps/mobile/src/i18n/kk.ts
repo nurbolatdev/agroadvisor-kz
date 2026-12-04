@@ -331,6 +331,12 @@ export const kk: Translation = {
       camera: 'Түсіру',
       gallery: 'Галереядан',
       placeholder: 'Хабарлама',
+      today: 'Бүгін',
+      yesterday: 'Кеше',
+      quick: {
+        askPhoto: 'Сурет сұрау',
+        askPhotoText: 'Жапырақтың күндізгі жарықта жақыннан түсірілген тағы бір суретін жіберіңіз.',
+      },
       send: 'Жіберу',
       older: 'Бұрынғы хабарларды жүктеу',
       notFound: 'Бұл чат табылмады',
