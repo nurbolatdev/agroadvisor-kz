@@ -1001,11 +1001,14 @@ export const en: Translation = {
       openSettings: 'Open settings',
     },
     analysis: {
-      title: 'Analysis',
+      title: 'Analyzing the photo',
+      subtitle: 'This usually takes up to 10 seconds',
+      cancel: 'Cancel',
       steps: {
         prepare: 'Preparing the photo',
-        analyze: 'Sending and analyzing',
-        done: 'Done',
+        prepareDone: 'Photo uploaded',
+        analyze: 'Looking for signs of disease',
+        done: 'Choosing the treatment',
       },
       slow: 'The network is slow, still waiting…',
       retry: 'Try again',
