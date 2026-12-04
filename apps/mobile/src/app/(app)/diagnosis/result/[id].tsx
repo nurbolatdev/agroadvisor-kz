@@ -14,15 +14,10 @@ import {
   GlassCard,
   Screen,
 } from '@/components/ui'
-import { isFeatureEnabled } from '@/features/access/featureAccess'
-import { agrochemistsRoute } from '@/features/agrochemists/route'
-import { askRoute } from '@/features/community/route'
-import { isCrop } from '@/features/diagnosis/crops'
-import { hasTreatment, resolveResultScreen } from '@/features/diagnosis/resultScreen'
+import { OkResult } from '@/features/diagnosis/OkResult'
+import { resolveResultScreen } from '@/features/diagnosis/resultScreen'
 import { UncertainBody } from '@/features/diagnosis/UncertainBody'
 import { photoAttempt, resultPhoto } from '@/features/history/photoSource'
-import type { StoredResult } from '@/store/diagnosis'
-import { useDiseaseDetail } from '@/features/diseases/useDiseaseDetail'
 import { useDiagnosis, useSession } from '@/services'
 import { colors, radii, spacing } from '@/theme/tokens'
 
@@ -69,6 +64,12 @@ export default function ResultScreen() {
   }
 
   const photo = resultPhoto(view, API_URL, accessToken)
+  const screen = resolveResultScreen(view)
+
+  // a confident answer has its own layout (frame 10); the uncertain ones keep the card below (frame 11)
+  if (screen.kind === 'ok') {
+    return <OkResult view={view} photo={photo} onBack={home} />
+  }
 
   return (
     <Screen scroll>
@@ -79,7 +80,7 @@ export default function ResultScreen() {
         <GlassCard style={styles.card}>
           <Badge label={t(`diagnosis.result.status.${view.status}`)} tone={TONE[view.status]} />
           {photo ? <ResultPhoto source={photo} /> : null}
-          <ResultBody view={view} />
+          <UncertainBody view={view} screen={screen} photoPath={view.photoPath} />
           {view.placeholder ? (
             <AppText variant="small" color={colors.danger}>
               {t('diagnosis.result.placeholder')}
@@ -102,77 +103,6 @@ export default function ResultScreen() {
   )
 }
 
-function useCropName() {
-  const { t } = useTranslation()
-  return (code: string) => (isCrop(code) ? t(`diagnosis.crops.${code}`) : code)
-}
-
-// `resolveResultScreen` decides which branch this is.
-function ResultBody({ view }: { view: StoredResult }) {
-  const screen = resolveResultScreen(view)
-
-  if (screen.kind !== 'ok') {
-    return <UncertainBody view={view} screen={screen} photoPath={view.photoPath} />
-  }
-  return <OkBody view={view} />
-}
-
-function OkBody({ view }: { view: DiagnosisResult }) {
-  const { t } = useTranslation()
-  const router = useRouter()
-  const cropName = useCropName()
-  const { state, reload } = useDiseaseDetail(view.top1.code)
-  // while the reference loads or when it fails, the diagnosis is still there: it shows the class code
-  const name = state.status === 'ready' ? state.detail.disease.name : view.top1.code
-
-  return (
-    <View style={styles.rows}>
-      <AppText color={colors.textMuted}>
-        {t('diagnosis.result.crop')}: {cropName(view.crop)}
-      </AppText>
-      <AppText variant="h2">{name}</AppText>
-      <AppText color={colors.textMuted}>
-        {t('diagnosis.result.confidence')}: {Math.round(view.top1.confidence * 100)}%
-      </AppText>
-      <AppText variant="small" color={colors.textMuted}>
-        {t('diagnosis.result.hint')}
-      </AppText>
-      {state.status === 'error' ? (
-        <Button label={t('common.retry')} variant="secondary" compact onPress={reload} />
-      ) : null}
-      {hasTreatment(view) ? (
-        <Button
-          label={t('diagnosis.treatment.open')}
-          onPress={() => router.push(`/diagnosis/treatment/${view.id}`)}
-        />
-      ) : null}
-      {isFeatureEnabled('consultations') ? (
-        <Button
-          label={t('diagnosis.result.actions.askAgronomist')}
-          variant="secondary"
-          onPress={() =>
-            router.push(
-              agrochemistsRoute({
-                diagnosisId: view.id,
-                crop: view.crop,
-                // the code of the class is not a name for the farmer: only the name from the reference goes on
-                name: state.status === 'ready' ? name : undefined,
-              }),
-            )
-          }
-        />
-      ) : null}
-      {isFeatureEnabled('community') ? (
-        <Button
-          label={t('diagnosis.result.actions.askCommunity')}
-          variant="secondary"
-          onPress={() => router.push(askRoute({ diagnosisId: view.id, crop: view.crop }))}
-        />
-      ) : null}
-    </View>
-  )
-}
-
 // The photo the diagnosis was made from. If the file cannot be read (the system removed it), the screen
 // goes on without the photo and shows no error.
 function ResultPhoto({ source }: { source: { uri: string; headers?: Record<string, string> } }) {
@@ -191,6 +121,5 @@ const styles = StyleSheet.create({
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radii.md },
   block: { marginTop: spacing.xl, gap: spacing.lg },
   card: { padding: spacing.lg, gap: spacing.md },
-  rows: { gap: spacing.sm },
   actions: { gap: spacing.sm },
 })
