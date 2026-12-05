@@ -29,16 +29,21 @@ type Props = {
   showCrop?: boolean
 }
 
-// One disease or pest of the reference (screen 29): a leaf, the name, "kind · Latin name", and under them
-// the danger said in words. The card of the list draws the frame and the lines between rows.
+// One disease or pest of the reference (screen 29): a leaf, the name, "kind" under it and the danger said
+// in words on the right. The API has no season, so the second line is "kind", not "kind · season"; the
+// Latin name stays on the card of a disease. The card of the list draws the frame and the lines between rows.
 export function CatalogLine({ item, onPress, expanded = false, showCrop = false }: Props) {
   const { t } = useTranslation()
   const look = severityLook(item.severity)
   const crop = showCrop && isCrop(item.cropCode) ? t(`diagnosis.crops.${item.cropCode}`) : null
-  const subtitle = [crop, t(`catalog.kind.${item.kind}`), item.latinName]
+  const subtitle = [crop, t(`catalog.kind.${item.kind}`), expanded ? item.latinName : null]
     .filter(Boolean)
     .join(' · ')
   const severityWord = look ? t(look.key) : null
+  const badge =
+    look && severityWord ? (
+      <Badge label={severityWord} tone={look.tone} icon={SEVERITY_ICON[look.tone]} />
+    ) : null
 
   const label = [item.name, subtitle, severityWord].filter(Boolean).join('. ')
   const body = (
@@ -59,12 +64,11 @@ export function CatalogLine({ item, onPress, expanded = false, showCrop = false 
         >
           {subtitle}
         </AppText>
-        {/* Under the name, not on the right as in the frame: on the right the badge took ~85 pt of the
-            column and a long word ("гельминтоспориозы") was cut in the middle with "…" */}
-        {look && severityWord ? (
-          <Badge label={severityWord} tone={look.tone} icon={SEVERITY_ICON[look.tone]} />
-        ) : null}
+        {/* The card of a disease keeps the badge under the name: there the whole width is for a long word */}
+        {expanded ? badge : null}
       </View>
+      {/* On the right as in the frame; the name keeps two lines in the rest of the width */}
+      {expanded ? null : badge}
     </>
   )
 
