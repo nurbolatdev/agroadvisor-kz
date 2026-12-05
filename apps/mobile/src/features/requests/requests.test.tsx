@@ -50,9 +50,30 @@ jest.mock('@/services', () => ({
   useSession: (select: (s: { accessToken: string; logout: () => void }) => unknown) =>
     select({ accessToken: 't', logout: () => undefined }),
 }))
+let mockDisease: { status: string; detail?: unknown } = { status: 'loading' }
 jest.mock('@/features/diseases/useDiseaseDetail', () => ({
-  useDiseaseDetail: () => ({ state: { status: 'loading' } }),
+  useDiseaseDetail: () => ({ state: mockDisease }),
 }))
+const lateBlight = {
+  status: 'ready',
+  detail: {
+    disease: {
+      code: 'tomato__late_blight',
+      name: 'Late blight',
+      latinName: 'Phytophthora infestans',
+    },
+  },
+}
+const diagnosisOf = (extra: Record<string, unknown> = {}) => ({
+  id: 'd1',
+  crop: 'tomato',
+  status: 'ok',
+  top1: { code: 'tomato__late_blight', confidence: 0.94 },
+  top3: [],
+  photoUrl: '/api/diagnoses/d1/photo',
+  createdAt: '2026-11-16T09:40:00Z',
+  ...extra,
+})
 
 const request = (extra: Partial<Consultation> = {}): Consultation => ({
   id: 'c1',
@@ -84,6 +105,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockDisease = { status: 'loading' }
   mockRoles = ['agrochemist']
   mockApi.list.mockResolvedValue([request()])
   mockApi.get.mockResolvedValue(request())
@@ -103,6 +125,40 @@ describe('requests list', () => {
 
     await fireEvent.press(screen.getByText('Erlan Abenov'))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/request/[id]', params: { id: 'c1' } })
+  })
+
+  it('names the disease, the confidence and the crop of the attached diagnosis (22b)', async () => {
+    mockDisease = lateBlight
+    const createdAt = new Date(Date.now() - 12 * 60_000 - 5_000).toISOString()
+    mockApi.list.mockResolvedValue([request({ diagnosisId: 'd1', createdAt })])
+    mockApi.diagnosis.mockResolvedValue(diagnosisOf())
+    await render(<RequestsList />)
+
+    expect(await screen.findByText('Late blight')).toBeTruthy()
+    expect(screen.getByText('AI: 94% · Tomato')).toBeTruthy()
+    expect(screen.getByText('Erlan A. · 12 min ago')).toBeTruthy()
+    expect(screen.getByText('New requests')).toBeTruthy()
+    expect(screen.getByLabelText('New requests: 1')).toBeTruthy()
+  })
+
+  it('says "not identified" when the model was not sure', async () => {
+    mockApi.list.mockResolvedValue([request({ diagnosisId: 'd1' })])
+    mockApi.diagnosis.mockResolvedValue(
+      diagnosisOf({ status: 'unknown', top1: { code: 'tomato__late_blight', confidence: 0.3 } }),
+    )
+    await render(<RequestsList />)
+
+    expect(await screen.findByText('Not identified')).toBeTruthy()
+    // no disease is named and no confidence is told for an answer that names none
+    expect(screen.queryByText('Late blight')).toBeNull()
+    expect(screen.getByText('Tomato')).toBeTruthy()
+  })
+
+  it('draws a request without a diagnosis by the name of the farmer', async () => {
+    await render(<RequestsList />)
+
+    expect(await screen.findByText('Erlan Abenov')).toBeTruthy()
+    expect(mockApi.diagnosis).not.toHaveBeenCalled()
   })
 
   it('says there are no requests', async () => {

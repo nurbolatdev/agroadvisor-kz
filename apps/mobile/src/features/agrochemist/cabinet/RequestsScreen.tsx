@@ -18,10 +18,10 @@ import { firstName, shortDate } from './format'
 
 // The requests tab of an agrochemist (frames 22a, 22b, 22c). What it shows follows the check of the profile:
 //  - pending: the notice, the steps of the application, and the requests locked until the check is done;
-//  - approved: the confirmed badge and the list of new requests (empty: the requests are the task M14);
+//  - approved: the confirmed badge and the list of new requests with the photo and the disease of each;
 //  - rejected or more documents wanted: the reason and the button that sends the document again.
-// Not drawn, because there is nothing behind them yet: the counters (new, rating, consultations), the
-// "I take requests" switch and the cards of requests. A profile that is pending with no document at all never
+// Not drawn, because the API has nothing behind them yet: the counters of rating and consultations, the
+// "I take requests" switch and the "All" link. A profile that is pending with no document at all never
 // gets here: the app asks for the document first (AgrochemistEntryGate).
 export function RequestsScreen() {
   const roles = useProfile((s) => s.roles)
@@ -96,7 +96,6 @@ function AgrochemistRequests() {
 
       {view.status === 'approved' ? (
         <View style={styles.section}>
-          <AppText variant="h2">{t('agrochemist.cabinet.newRequests')}</AppText>
           <RequestsList />
         </View>
       ) : null}
