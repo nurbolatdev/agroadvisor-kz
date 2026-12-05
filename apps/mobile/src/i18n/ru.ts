@@ -393,6 +393,7 @@ export const ru = {
     namePlaceholder: 'Например, Томаты у реки',
     crop: 'Культура',
     area: 'Площадь',
+    areaUnit: 'Единица площади',
     units: { ha: 'га', sotka: 'соток' },
     save: 'Сохранить поле',
     saveChanges: 'Сохранить',
