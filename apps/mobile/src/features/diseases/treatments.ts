@@ -29,10 +29,14 @@ export function splitMain(treatments: readonly Treatment[]): {
 // text already has in front of a step ("1.", "2)") is dropped, the screen numbers the steps itself.
 export function methodSteps(method: string | null | undefined): string[] {
   if (!method) return []
-  return method
-    .split(/\n+|(?<=[.!?])\s+(?=[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ]|\d+[.)]\s)/)
-    .map((step) => step.replace(/^\d+[.)]\s*/, '').trim())
-    .filter((step) => step !== '')
+  return (
+    method
+      // a number of the text ("1. ", "2) ") is dropped first: it ends with a space, so "0.5 l/ha" stays whole
+      .replace(/(^|\n|(?<=[.!?;]\s))\d{1,2}[.)]\s+/g, '$1')
+      .split(/\n+|(?<=[.!?])\s+(?=[A-ZА-ЯЁӘҒҚҢӨҰҮҺІ])/)
+      .map((step) => step.trim())
+      .filter((step) => step !== '')
+  )
 }
 
 // The tab that opens first: chemical, unless it is empty and the biological one is not.

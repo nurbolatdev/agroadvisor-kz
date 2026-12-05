@@ -43,6 +43,33 @@ export function chatPhotoSource(
   }
 }
 
+// Whether two moments are on the same calendar day of the phone.
+export function sameDay(a: string, b: string): boolean {
+  const first = new Date(a)
+  const second = new Date(b)
+  return (
+    first.getFullYear() === second.getFullYear() &&
+    first.getMonth() === second.getMonth() &&
+    first.getDate() === second.getDate()
+  )
+}
+
+// The line of the day separator in the chat ("Today", "Yesterday" or "24 September"): the two words are
+// translated by the screen, a date comes ready in the language of the app. An unreadable time gives null.
+export function dayLabel(
+  iso: string,
+  now: Date,
+  language: string,
+): 'today' | 'yesterday' | { date: string } | null {
+  const moment = new Date(iso)
+  if (Number.isNaN(moment.getTime())) return null
+  if (sameDay(iso, now.toISOString())) return 'today'
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (sameDay(iso, yesterday.toISOString())) return 'yesterday'
+  return { date: moment.toLocaleDateString(language, { day: 'numeric', month: 'long' }) }
+}
+
 // "09:45" in the language of the app
 export function messageTime(iso: string, language: string): string {
   return new Date(iso).toLocaleTimeString(language, {

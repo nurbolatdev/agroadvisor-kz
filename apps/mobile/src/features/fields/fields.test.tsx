@@ -109,9 +109,10 @@ describe('fields screen', () => {
   it('lists the fields with the crop and the area, and opens one', async () => {
     await render(<FieldsScreen />)
 
-    expect(await screen.findByText('Tomatoes by the river')).toBeTruthy()
-    expect(screen.getByText('Tomato · 2.5 ha')).toBeTruthy()
-    await fireEvent.press(screen.getByText('Tomatoes by the river'))
+    // the crop is the title, the area and the name of the field the line under it
+    expect(await screen.findByText('Tomato')).toBeTruthy()
+    expect(screen.getByText('2.5 ha · Tomatoes by the river')).toBeTruthy()
+    await fireEvent.press(screen.getByText('Tomato'))
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/fields/[id]', params: { id: 'f1' } })
   })
 
@@ -121,7 +122,7 @@ describe('fields screen', () => {
       field({ id: 'without', name: 'Without a point', location: null }),
     ])
     await render(<FieldsScreen />)
-    await screen.findByText('With a point')
+    await screen.findByText(/· With a point$/)
 
     expect(screen.getAllByLabelText(/^Field weather:/)).toHaveLength(1)
     await fireEvent.press(screen.getByLabelText('Field weather: With a point'))
@@ -131,7 +132,7 @@ describe('fields screen', () => {
 
   it('adds a field from the plus button', async () => {
     await render(<FieldsScreen />)
-    await screen.findByText('Tomatoes by the river')
+    await screen.findByText(/· Tomatoes by the river$/)
 
     await fireEvent.press(screen.getByRole('button', { name: 'Add a field' }))
 
@@ -151,7 +152,7 @@ describe('fields screen', () => {
 
     expect(await screen.findByText('No connection to the server. Check the internet')).toBeTruthy()
     await fireEvent.press(screen.getByText('Try again'))
-    expect(await screen.findByText('Tomatoes by the river')).toBeTruthy()
+    expect(await screen.findByText(/· Tomatoes by the river$/)).toBeTruthy()
   })
 })
 

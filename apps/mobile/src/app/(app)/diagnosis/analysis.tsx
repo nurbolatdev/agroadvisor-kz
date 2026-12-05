@@ -1,5 +1,5 @@
 import { Redirect, useRouter } from 'expo-router'
-import { Check } from 'lucide-react-native'
+import { Check, X } from 'lucide-react-native'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Image, StyleSheet, View } from 'react-native'
@@ -66,12 +66,23 @@ export default function AnalysisScreen() {
                 key === 'prepare' && state === 'done'
                   ? t('diagnosis.analysis.steps.prepareDone')
                   : t(`diagnosis.analysis.steps.${key}`)
+              // a screen reader gets the state in words (the marker alone is a color and a picture)
+              const stateWord = t(
+                `diagnosis.analysis.state.${state === 'current' && phase === 'failed' ? 'failed' : state}`,
+              )
               return (
-                <View key={key} style={styles.step}>
+                <View
+                  key={key}
+                  accessible
+                  accessibilityLabel={`${label}, ${stateWord}`}
+                  style={styles.step}
+                >
                   <View style={[styles.marker, state === 'done' && styles.markerDone]}>
                     {state === 'done' ? (
                       <Check size={sizes.iconSm} color={colors.white} />
-                    ) : state === 'current' && phase !== 'failed' ? (
+                    ) : state === 'current' && phase === 'failed' ? (
+                      <X size={sizes.iconSm} color={colors.danger} />
+                    ) : state === 'current' ? (
                       <ActivityIndicator size="small" color={colors.primary} />
                     ) : null}
                   </View>
@@ -101,7 +112,15 @@ export default function AnalysisScreen() {
 
       {phase === 'failed' && failure ? (
         <View style={styles.block}>
-          {offline ? null : <AppText color={colors.danger}>{t(failure.messageKey)}</AppText>}
+          {offline ? null : (
+            <AppText
+              color={colors.danger}
+              accessibilityRole="alert"
+              accessibilityLiveRegion="polite"
+            >
+              {t(failure.messageKey)}
+            </AppText>
+          )}
           {failure.action === 'retry' && wait > 0 ? (
             <AppText variant="small" color={colors.textMuted}>
               {t('diagnosis.analysis.retryIn', { seconds: wait })}
@@ -124,7 +143,9 @@ export default function AnalysisScreen() {
         </View>
       ) : null}
 
-      {/* leaving starts the flow over: `reset` bumps the flow, so an answer that arrives late is dropped */}
+      {/* leaving starts the flow over: `reset` bumps the flow, so a late answer does not open this screen's
+          result; the server may still have made the diagnosis, and then it is kept as an answer (the home
+          screen offers it) */}
       <View style={styles.cancel}>
         <Button
           label={t('diagnosis.analysis.cancel')}

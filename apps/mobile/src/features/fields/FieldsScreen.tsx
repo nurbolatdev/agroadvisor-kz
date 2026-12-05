@@ -28,8 +28,10 @@ export function FieldsScreen() {
 
   const cropName = (field: Field) =>
     isCrop(field.crop) ? t(`diagnosis.crops.${field.crop}`) : field.crop
+  // "2,5 ha · A-2": the area, then the name of the field (the frame has the district there, which the server
+  // does not send for a field)
   const line = (field: Field) =>
-    `${cropName(field)} · ${formatArea(field.area, i18n.language)} ${t(`fields.units.${field.areaUnit}`)}`
+    `${formatArea(field.area, i18n.language)} ${t(`fields.units.${field.areaUnit}`)} · ${field.name}`
 
   return (
     <Screen>
@@ -74,7 +76,7 @@ export function FieldsScreen() {
             <View key={field.id} style={styles.card}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${field.name}, ${line(field)}`}
+                accessibilityLabel={`${cropName(field)}, ${line(field)}`}
                 onPress={() => router.push({ pathname: '/fields/[id]', params: { id: field.id } })}
                 style={({ pressed }) => [styles.open, pressed && styles.pressed]}
               >
@@ -83,7 +85,7 @@ export function FieldsScreen() {
                 </View>
                 <View style={styles.text}>
                   <AppText variant="h2" numberOfLines={1}>
-                    {field.name}
+                    {cropName(field)}
                   </AppText>
                   <AppText variant="small" color={colors.textMuted} numberOfLines={1}>
                     {line(field)}

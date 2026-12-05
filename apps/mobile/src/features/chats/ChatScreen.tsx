@@ -26,7 +26,9 @@ import { colors, radii, sizes, spacing } from '@/theme/tokens'
 import { Composer } from './Composer'
 import { DiagnosisCard } from './DiagnosisCard'
 import { counterpartName } from './helpers'
+import { DaySeparator } from './DaySeparator'
 import { MessageBubble } from './MessageBubble'
+import { sameDay } from './messages'
 import { useChat } from './useChat'
 
 // One conversation (screens 17 for a farmer, 17a for an agrochemist): the other side in the header, the
@@ -142,7 +144,18 @@ function ChatView({ id }: { id: string }) {
           keyExtractor={(m) => m.id}
           keyboardShouldPersistTaps="handled"
           ItemSeparatorComponent={() => <View style={styles.gap} />}
-          renderItem={({ item }) => <MessageBubble message={item} mine={item.senderId === meId} />}
+          renderItem={({ item, index }) => {
+            // the list is inverted and newest first, so the older neighbour is the next item; the separator
+            // goes above the first message of a day (of the oldest held one only when nothing older is left)
+            const older = newestFirst[index + 1]
+            const firstOfDay = older ? !sameDay(older.createdAt, item.createdAt) : !chat.hasOlder
+            return (
+              <View>
+                {firstOfDay ? <DaySeparator at={item.createdAt} /> : null}
+                <MessageBubble message={item} mine={item.senderId === meId} />
+              </View>
+            )
+          }}
           ListFooterComponent={
             <View style={styles.top}>
               {chat.hasOlder ? (
@@ -193,6 +206,16 @@ function ChatView({ id }: { id: string }) {
             chat.clearProblem()
           }}
           onAttach={attach}
+          quickReplies={
+            agrochemist && !closed
+              ? [
+                  {
+                    label: t('chats.chat.quick.askPhoto'),
+                    text: t('chats.chat.quick.askPhotoText'),
+                  },
+                ]
+              : undefined
+          }
         />
       </View>
     </KeyboardAvoidingView>

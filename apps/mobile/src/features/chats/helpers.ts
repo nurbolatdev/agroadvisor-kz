@@ -1,6 +1,12 @@
 import type { Consultation } from '@/api/consultations'
 
-export type ChatFilter = 'all' | 'unread'
+export type ChatFilter = 'all' | 'unread' | 'active' | 'closed'
+
+// The filters of the list, by role: a farmer has "Unread" (frame 17b), an agrochemist has "Active" and
+// "Closed" (frame 17c).
+export function chatFilters(asAgrochemist: boolean): ChatFilter[] {
+  return asAgrochemist ? ['all', 'active', 'closed'] : ['all', 'unread']
+}
 
 // The other side of a consultation, by the role of the caller (the profile `me` may not be loaded yet, the
 // roles are): a farmer sees the agrochemist, an agrochemist sees the farmer.
@@ -15,6 +21,8 @@ export function filterChats(
   const needle = query.trim().toLocaleLowerCase()
   return items.filter((item) => {
     if (filter === 'unread' && item.unreadCount === 0) return false
+    if (filter === 'active' && item.status !== 'active') return false
+    if (filter === 'closed' && item.status !== 'closed') return false
     if (needle === '') return true
     return counterpartName(item, asAgrochemist).toLocaleLowerCase().includes(needle)
   })
