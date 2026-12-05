@@ -7,7 +7,7 @@ import { AppText, Badge, type BadgeTone } from '@/components/ui'
 import { isCrop } from '@/features/diagnosis/crops'
 import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
-import { severityLook } from './filter'
+import { hasLongWord, matchesByLatinOnly, severityLook } from './filter'
 
 const SEVERITY_ICON: Record<BadgeTone, LucideIcon | undefined> = {
   danger: CircleAlert,
@@ -27,16 +27,25 @@ type Props = {
   // with every crop listed the crop opens the second line: the reference names a disease of two crops
   // the same ("Late blight" of potato and of tomato), and the lines would look alike
   showCrop?: boolean
+  // the search of the screen: an entry found by its Latin name only shows that name
+  query?: string
 }
 
 // One disease or pest of the reference (screen 29): a leaf, the name, "kind" under it and the danger said
 // in words on the right. The API has no season, so the second line is "kind", not "kind · season"; the
 // Latin name stays on the card of a disease. The card of the list draws the frame and the lines between rows.
-export function CatalogLine({ item, onPress, expanded = false, showCrop = false }: Props) {
+export function CatalogLine({
+  item,
+  onPress,
+  expanded = false,
+  showCrop = false,
+  query = '',
+}: Props) {
   const { t } = useTranslation()
   const look = severityLook(item.severity)
   const crop = showCrop && isCrop(item.cropCode) ? t(`diagnosis.crops.${item.cropCode}`) : null
-  const subtitle = [crop, t(`catalog.kind.${item.kind}`), expanded ? item.latinName : null]
+  const showLatin = expanded || matchesByLatinOnly(item, query)
+  const subtitle = [crop, t(`catalog.kind.${item.kind}`), showLatin ? item.latinName : null]
     .filter(Boolean)
     .join(' · ')
   const severityWord = look ? t(look.key) : null
@@ -44,6 +53,8 @@ export function CatalogLine({ item, onPress, expanded = false, showCrop = false 
     look && severityWord ? (
       <Badge label={severityWord} tone={look.tone} icon={SEVERITY_ICON[look.tone]} />
     ) : null
+  // a long word does not fit beside the badge: the badge goes under the name, as on the card of a disease
+  const badgeBelow = expanded || hasLongWord(item.name)
 
   const label = [item.name, subtitle, severityWord].filter(Boolean).join('. ')
   const body = (
@@ -53,7 +64,13 @@ export function CatalogLine({ item, onPress, expanded = false, showCrop = false 
       </View>
       <View style={styles.texts}>
         {/* a list line keeps two lines and ends a long name with "…"; the card shows the whole name */}
-        <AppText variant="h2" numberOfLines={expanded ? undefined : 2} ellipsizeMode="tail">
+        <AppText
+          variant="h2"
+          numberOfLines={expanded ? undefined : 2}
+          ellipsizeMode="tail"
+          adjustsFontSizeToFit={!expanded}
+          minimumFontScale={0.85}
+        >
           {item.name}
         </AppText>
         <AppText
@@ -64,11 +81,11 @@ export function CatalogLine({ item, onPress, expanded = false, showCrop = false 
         >
           {subtitle}
         </AppText>
-        {/* The card of a disease keeps the badge under the name: there the whole width is for a long word */}
-        {expanded ? badge : null}
+        {/* The card of a disease and a name with a long word keep the badge under the name */}
+        {badgeBelow ? badge : null}
       </View>
-      {/* On the right as in the frame; the name keeps two lines in the rest of the width */}
-      {expanded ? null : badge}
+      {/* On the right as in the frame, centred on the row; the name keeps two lines in the rest of the width */}
+      {badgeBelow || !badge ? null : <View style={styles.right}>{badge}</View>}
     </>
   )
 
@@ -106,4 +123,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryDark,
   },
   texts: { flex: 1, gap: spacing.xs },
+  right: { alignSelf: 'center' },
 })

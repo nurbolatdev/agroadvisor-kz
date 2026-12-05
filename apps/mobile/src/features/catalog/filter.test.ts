@@ -1,6 +1,6 @@
 import type { DiseaseSummary } from '@/api/diseases'
 
-import { catalogType, filterCatalog, severityLook } from './filter'
+import { catalogType, filterCatalog, hasLongWord, matchesByLatinOnly, severityLook } from './filter'
 
 function item(over: Partial<DiseaseSummary> & { code: string }): DiseaseSummary {
   return { name: over.code, kind: 'fungal', ...over }
@@ -128,6 +128,23 @@ describe('filterCatalog', () => {
 
   it('gives an empty list when nothing matches', () => {
     expect(filterCatalog(ITEMS, { ...all, query: 'zzz' })).toEqual([])
+  })
+})
+
+describe('matchesByLatinOnly', () => {
+  it('is true only when the Latin name has the query and the name has not', () => {
+    const rust = item({ code: 'x', name: 'Yellow rust', latinName: 'Puccinia striiformis' })
+    expect(matchesByLatinOnly(rust, 'puccinia')).toBe(true)
+    expect(matchesByLatinOnly(rust, 'rust')).toBe(false)
+    expect(matchesByLatinOnly(rust, '')).toBe(false)
+    expect(matchesByLatinOnly({ ...rust, latinName: null }, 'puccinia')).toBe(false)
+  })
+})
+
+describe('hasLongWord', () => {
+  it('finds a word the badge on the right would cut', () => {
+    expect(hasLongWord('Жүгерінің гельминтоспориозы')).toBe(true)
+    expect(hasLongWord('Late blight')).toBe(false)
   })
 })
 

@@ -39,6 +39,21 @@ export function filterCatalog(
   })
 }
 
+// True when the search found the entry by its Latin name only: the row shows that name, otherwise the
+// farmer would not see why the entry is in the list.
+export function matchesByLatinOnly(item: DiseaseSummary, query: string): boolean {
+  const q = normalize(query)
+  if (q === '' || !item.latinName) return false
+  return !normalize(item.name).includes(q) && normalize(item.latinName).includes(q)
+}
+
+// A word the right-hand badge would cut: the row gives the name ~140 pt, so a long word ("гельминтоспориозы")
+// does not fit even at a reduced font size.
+const LONG_WORD = 12
+export function hasLongWord(name: string): boolean {
+  return name.split(/\s+/).some((word) => word.length > LONG_WORD)
+}
+
 export type SeverityLook = {
   tone: BadgeTone
   key: 'catalog.severity.high' | 'catalog.severity.medium' | 'catalog.severity.low'

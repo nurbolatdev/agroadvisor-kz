@@ -155,6 +155,35 @@ describe('catalog screen', () => {
     expect(screen.queryByText('Tomato leaf mold')).toBeNull()
   })
 
+  it('shows the Latin name on a row found by it, and only then', async () => {
+    await openScreen()
+    expect(screen.queryByText(/Phytophthora/)).toBeNull()
+    await fireEvent.changeText(screen.getByLabelText('Disease or pest'), 'phytoph')
+    expect(screen.getByText('Potato · Oomycete · Phytophthora infestans')).toBeTruthy()
+    // found by the name: no Latin name
+    await fireEvent.changeText(screen.getByLabelText('Disease or pest'), 'late blight')
+    expect(screen.queryByText(/Phytophthora/)).toBeNull()
+  })
+
+  it('does not cut a long name: the badge goes under it', async () => {
+    mockList.mockResolvedValue([
+      {
+        code: 'wheat__helminthosporiosis',
+        cropCode: 'wheat',
+        kind: 'fungal',
+        severity: 'high',
+        name: 'Жүгерінің гельминтоспориозы',
+      },
+    ])
+    await render(<CatalogScreen />)
+    const name = await screen.findByText('Жүгерінің гельминтоспориозы')
+    expect(name.props.adjustsFontSizeToFit).toBe(true)
+    // under the name, in the column of the texts: the badge has no cell of its own on the right
+    expect(screen.getByText('Dangerous').parent?.parent?.parent?.props.style).not.toEqual(
+      expect.objectContaining({ alignSelf: 'center' }),
+    )
+  })
+
   it('has no clear button while the field is empty', async () => {
     await openScreen()
     expect(screen.queryByLabelText('Clear search')).toBeNull()
