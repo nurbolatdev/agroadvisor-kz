@@ -75,13 +75,31 @@ describe('AskScreen', () => {
     // a closed box with a hint, the four crops appear under it on a tap
     expect(screen.getByText('Выберите культуру')).toBeTruthy()
     expect(screen.queryByText('Томат')).toBeNull()
-    await fireEvent.press(screen.getByLabelText('Культура'))
+    const box = screen.getByLabelText('Выберите культуру')
+    expect(box.props.accessibilityState).toMatchObject({ expanded: false, disabled: false })
+    expect(box.props.accessibilityHint).toBe('Культура')
+    await fireEvent.press(box)
+    expect(screen.getByLabelText('Выберите культуру').props.accessibilityState).toMatchObject({
+      expanded: true,
+    })
     expect(screen.getByText('Пшеница')).toBeTruthy()
     expect(screen.getByText('Томат')).toBeTruthy()
     await fireEvent.press(screen.getByText('Томат'))
-    // the list closes and the box shows the choice
+    // the list closes and the box shows the value only (the name of the field is the hint)
     expect(screen.queryByText('Пшеница')).toBeNull()
-    expect(screen.getByLabelText('Культура: Томат')).toBeTruthy()
+    expect(screen.getByLabelText('Томат').props.accessibilityState).toMatchObject({
+      expanded: false,
+    })
+  })
+
+  it('shows a dash, not the hint, in the locked box while the diagnosis is loading', async () => {
+    mockParams = { diagnosisId: 'd1' }
+    // the diagnosis is not in the store and the request does not answer
+    jest.requireMock('@/services').diagnosisApi.get.mockReturnValueOnce(new Promise(() => {}))
+    await render(<AskScreen />)
+    expect(screen.queryByText('Выберите культуру')).toBeNull()
+    const box = screen.getByLabelText('—')
+    expect(box.props.accessibilityState).toMatchObject({ disabled: true })
   })
 
   it('shows the diagnosis and locks the crop it came with', async () => {
@@ -92,7 +110,9 @@ describe('AskScreen', () => {
     expect(screen.getByText('Фото и результат ИИ добавлены')).toBeTruthy()
     expect(screen.getByText('Пшеница')).toBeTruthy()
     // the box of the crop of a diagnosis does not open: no list of other crops
-    await fireEvent.press(screen.getByLabelText('Культура: Пшеница'))
+    const box = screen.getByLabelText('Пшеница')
+    expect(box.props.accessibilityState).toMatchObject({ disabled: true })
+    await fireEvent.press(box)
     expect(screen.queryByText('Томат')).toBeNull()
   })
 
@@ -107,7 +127,7 @@ describe('AskScreen', () => {
     mockMe = { regionId: null }
     await render(<AskScreen />)
     expect(screen.getByText('Укажите регион в профиле, чтобы задать вопрос')).toBeTruthy()
-    await fireEvent.press(screen.getByLabelText('Культура'))
+    await fireEvent.press(screen.getByLabelText('Выберите культуру'))
     await fireEvent.press(screen.getByText('Пшеница'))
     await fireEvent.changeText(screen.getByLabelText('Заголовок'), 'Жёлтые полосы')
     await fireEvent.changeText(screen.getByLabelText('Описание'), 'Появились после жары')
@@ -118,7 +138,7 @@ describe('AskScreen', () => {
   it('publishes and opens the new question', async () => {
     mockAsk.mockResolvedValueOnce({ id: 'q9' })
     await render(<AskScreen />)
-    await fireEvent.press(screen.getByLabelText('Культура'))
+    await fireEvent.press(screen.getByLabelText('Выберите культуру'))
     await fireEvent.press(screen.getByText('Пшеница'))
     await fireEvent.changeText(screen.getByLabelText('Заголовок'), 'Жёлтые полосы')
     await fireEvent.changeText(screen.getByLabelText('Описание'), 'Появились после жары')
@@ -137,7 +157,7 @@ describe('AskScreen', () => {
   it('says what went wrong and stays on the screen', async () => {
     mockAsk.mockRejectedValueOnce(new ApiError(429, 'rate_limited', 'slow down'))
     await render(<AskScreen />)
-    await fireEvent.press(screen.getByLabelText('Культура'))
+    await fireEvent.press(screen.getByLabelText('Выберите культуру'))
     await fireEvent.press(screen.getByText('Пшеница'))
     await fireEvent.changeText(screen.getByLabelText('Заголовок'), 'Жёлтые полосы')
     await fireEvent.changeText(screen.getByLabelText('Описание'), 'Появились после жары')

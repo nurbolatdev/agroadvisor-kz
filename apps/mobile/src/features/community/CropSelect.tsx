@@ -15,18 +15,21 @@ type Props = {
 }
 
 // The crop of a new question (screen 26): a box with the crop and an arrow; a tap opens the list of the four
-// crops under it. A locked box has no arrow, so it does not look like a choice.
+// crops under it. A locked box keeps the arrow, as in the frame, but greyed and not pressable; while the
+// diagnosis is still loading a locked box shows a dash, not the hint to choose.
 export function CropSelect({ value, locked, onChange }: Props) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const name = value ? t(`diagnosis.crops.${value}`) : null
+  const shown = name ?? (locked ? '—' : t('community.ask.chooseCrop'))
 
   return (
     <View style={styles.wrap}>
       <Pressable
-        accessibilityRole={locked ? undefined : 'button'}
-        accessibilityLabel={[t('community.ask.crop'), name].filter(Boolean).join(': ')}
-        accessibilityState={locked ? undefined : { expanded: open }}
+        accessibilityRole="button"
+        accessibilityLabel={shown}
+        accessibilityHint={t('community.ask.crop')}
+        accessibilityState={locked ? { disabled: true } : { expanded: open }}
         disabled={locked}
         onPress={() => setOpen((o) => !o)}
         style={styles.box}
@@ -36,9 +39,9 @@ export function CropSelect({ value, locked, onChange }: Props) {
           color={name ? colors.text : colors.textMuted}
           style={styles.text}
         >
-          {name ?? t('community.ask.chooseCrop')}
+          {shown}
         </AppText>
-        {locked ? null : <ChevronDown size={sizes.iconSm} color={colors.text} />}
+        <ChevronDown size={sizes.iconSm} color={locked ? colors.textMuted : colors.text} />
       </Pressable>
       {open && !locked ? (
         <View style={styles.list}>
