@@ -1,6 +1,6 @@
 import type { DiseaseSummary } from '@/api/diseases'
 
-import { catalogType, filterCatalog, severityLook } from './filter'
+import { catalogType, filterCatalog, hasLongWord, matchesByLatinOnly, severityLook } from './filter'
 
 function item(over: Partial<DiseaseSummary> & { code: string }): DiseaseSummary {
   return { name: over.code, kind: 'fungal', ...over }
@@ -128,6 +128,44 @@ describe('filterCatalog', () => {
 
   it('gives an empty list when nothing matches', () => {
     expect(filterCatalog(ITEMS, { ...all, query: 'zzz' })).toEqual([])
+  })
+})
+
+describe('matchesByLatinOnly', () => {
+  it('is true only when the Latin name has the query and the name has not', () => {
+    const rust = item({ code: 'x', name: 'Yellow rust', latinName: 'Puccinia striiformis' })
+    expect(matchesByLatinOnly(rust, 'puccinia')).toBe(true)
+    expect(matchesByLatinOnly(rust, 'rust')).toBe(false)
+    expect(matchesByLatinOnly(rust, '')).toBe(false)
+    expect(matchesByLatinOnly({ ...rust, latinName: null }, 'puccinia')).toBe(false)
+  })
+})
+
+describe('search and Unicode forms', () => {
+  // "й" as one letter (NFC) and as "и" + a combining breve (NFD)
+  const nfc = 'Майя'.normalize('NFC')
+  const nfd = 'Майя'.normalize('NFD')
+
+  it('finds an entry in either form with a query in the other', () => {
+    expect(nfc).not.toBe(nfd)
+    const entries = [item({ code: 'wheat__x', cropCode: 'wheat', name: nfc })]
+    const find = (query: string) =>
+      filterCatalog(entries, { crop: null, type: 'disease', query }).length
+    expect(find(nfd)).toBe(1)
+    const entriesNfd = [item({ code: 'wheat__x', cropCode: 'wheat', name: nfd })]
+    expect(filterCatalog(entriesNfd, { crop: null, type: 'disease', query: nfc })).toHaveLength(1)
+  })
+})
+
+describe('hasLongWord', () => {
+  it('has its border at 12 letters: 12 is not long, 13 is', () => {
+    expect(hasLongWord('a'.repeat(12))).toBe(false)
+    expect(hasLongWord(`short ${'a'.repeat(13)}`)).toBe(true)
+  })
+
+  it('finds a word the badge on the right would cut', () => {
+    expect(hasLongWord('Жүгерінің гельминтоспориозы')).toBe(true)
+    expect(hasLongWord('Late blight')).toBe(false)
   })
 })
 

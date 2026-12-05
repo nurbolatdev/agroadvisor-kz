@@ -74,16 +74,17 @@ describe('catalog screen', () => {
     expect(screen.queryByText('Healthy')).toBeNull()
   })
 
-  it('writes the crop, the kind and the Latin name on the second line while all crops are listed', async () => {
+  it('writes the crop and the kind on the second line while all crops are listed, without the Latin name', async () => {
     await openScreen()
-    expect(screen.getByText('Potato · Oomycete · Phytophthora infestans')).toBeTruthy()
+    expect(screen.getByText('Potato · Oomycete')).toBeTruthy()
     expect(screen.getByText('Tomato · Fungal')).toBeTruthy()
+    expect(screen.queryByText(/Phytophthora/)).toBeNull()
   })
 
   it('leaves the crop out of the second line once a crop is chosen', async () => {
     await openScreen()
     await fireEvent.press(screen.getByText('Potatoes'))
-    expect(screen.getByText('Oomycete · Phytophthora infestans')).toBeTruthy()
+    expect(screen.getByText('Oomycete')).toBeTruthy()
     expect(screen.queryByText(/^Potato · /)).toBeNull()
   })
 
@@ -103,8 +104,8 @@ describe('catalog screen', () => {
     ])
     await render(<CatalogScreen />)
     expect(await screen.findAllByText('Late blight')).toHaveLength(2)
-    expect(screen.getByText('Potato · Oomycete · Phytophthora infestans')).toBeTruthy()
-    expect(screen.getByText('Tomato · Oomycete · Phytophthora infestans')).toBeTruthy()
+    expect(screen.getByText('Potato · Oomycete')).toBeTruthy()
+    expect(screen.getByText('Tomato · Oomycete')).toBeTruthy()
     // a screen reader hears the crop too
     expect(screen.getByLabelText(/^Late blight\. Potato · /)).toBeTruthy()
   })
@@ -152,6 +153,35 @@ describe('catalog screen', () => {
     await fireEvent.changeText(screen.getByLabelText('Disease or pest'), 'phytoph')
     expect(screen.getByText('Potato late blight')).toBeTruthy()
     expect(screen.queryByText('Tomato leaf mold')).toBeNull()
+  })
+
+  it('shows the Latin name on a row found by it, and only then', async () => {
+    await openScreen()
+    expect(screen.queryByText(/Phytophthora/)).toBeNull()
+    await fireEvent.changeText(screen.getByLabelText('Disease or pest'), 'phytoph')
+    expect(screen.getByText('Potato · Oomycete · Phytophthora infestans')).toBeTruthy()
+    // found by the name: no Latin name
+    await fireEvent.changeText(screen.getByLabelText('Disease or pest'), 'late blight')
+    expect(screen.queryByText(/Phytophthora/)).toBeNull()
+  })
+
+  it('does not cut a long name: the badge goes under it', async () => {
+    mockList.mockResolvedValue([
+      {
+        code: 'wheat__helminthosporiosis',
+        cropCode: 'wheat',
+        kind: 'fungal',
+        severity: 'high',
+        name: 'Жүгерінің гельминтоспориозы',
+      },
+    ])
+    await render(<CatalogScreen />)
+    const name = await screen.findByText('Жүгерінің гельминтоспориозы')
+    expect(name.props.adjustsFontSizeToFit).toBe(true)
+    // under the name, in the column of the texts: the badge has no cell of its own on the right
+    expect(screen.getByText('Dangerous').parent?.parent?.parent?.props.style).not.toEqual(
+      expect.objectContaining({ alignSelf: 'center' }),
+    )
   })
 
   it('has no clear button while the field is empty', async () => {

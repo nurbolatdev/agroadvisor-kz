@@ -17,7 +17,8 @@ export function catalogType(kind: DiseaseSummary['kind']): CatalogType | null {
 
 // "Ё" and "е" are one letter for a farmer typing on a phone.
 function normalize(text: string): string {
-  return text.trim().toLowerCase().replaceAll('ё', 'е')
+  // NFC first: "й" typed as "и" + a combining breve must find the entry written as one letter, and back
+  return text.normalize('NFC').trim().toLowerCase().replaceAll('ё', 'е')
 }
 
 // The reference has no search or paging on the server, so the crop, the type and the search are applied
@@ -37,6 +38,21 @@ export function filterCatalog(
     if (query === '') return true
     return [item.name, item.latinName ?? ''].some((text) => normalize(text).includes(query))
   })
+}
+
+// True when the search found the entry by its Latin name only: the row shows that name, otherwise the
+// farmer would not see why the entry is in the list.
+export function matchesByLatinOnly(item: DiseaseSummary, query: string): boolean {
+  const q = normalize(query)
+  if (q === '' || !item.latinName) return false
+  return !normalize(item.name).includes(q) && normalize(item.latinName).includes(q)
+}
+
+// A word the right-hand badge would cut: the row gives the name ~140 pt, so a long word ("гельминтоспориозы")
+// does not fit even at a reduced font size.
+const LONG_WORD = 12
+export function hasLongWord(name: string): boolean {
+  return name.split(/\s+/).some((word) => word.length > LONG_WORD)
 }
 
 export type SeverityLook = {

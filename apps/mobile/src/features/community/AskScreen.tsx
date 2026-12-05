@@ -6,11 +6,10 @@ import { Alert, Image, StyleSheet, View } from 'react-native'
 import { COMMUNITY_TEXT_MAX, QUESTION_PHOTOS_MAX, QUESTION_TITLE_MAX } from '@/api/community'
 import { API_URL } from '@/api/config'
 import type { DiagnosisResult } from '@/api/diagnosis'
-import { AppText, BackHeader, Button, Chip, EmptyState, Input, Screen } from '@/components/ui'
+import { AppText, BackHeader, Button, EmptyState, Input, Screen } from '@/components/ui'
 import { hasAgrochemistRole } from '@/features/access/roles'
 import { chooseDocument, type DocumentSource } from '@/features/agrochemist/chooseDocument'
 import { useRegionName } from '@/features/agrochemists/useRegionName'
-import { CROPS } from '@/features/diagnosis/crops'
 import { useDiseaseDetail } from '@/features/diseases/useDiseaseDetail'
 import { formatDiagnosisDate } from '@/features/history/dates'
 import { photoSource } from '@/features/history/photoSource'
@@ -19,6 +18,7 @@ import { useProfile, useSession } from '@/services'
 import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
 import { AskPhotos } from './AskPhotos'
+import { CropSelect } from './CropSelect'
 import { useAskForm } from './useAskForm'
 
 // A new question (screen 26), alone or from a diagnosis: the crop comes from the diagnosis and cannot be
@@ -100,16 +100,12 @@ function AskForm() {
         ) : null}
 
         <Field label={t('community.ask.crop')}>
-          <View style={styles.chips}>
-            {CROPS.filter((crop) => !form.cropLocked || crop === form.crop).map((crop) => (
-              <Chip
-                key={crop}
-                label={t(`diagnosis.crops.${crop}`)}
-                selected={form.crop === crop}
-                onPress={() => form.setCrop(crop)}
-              />
-            ))}
-          </View>
+          <CropSelect
+            value={form.crop}
+            locked={form.cropLocked}
+            onChange={form.setCrop}
+            failed={form.diagnosis.status === 'failed'}
+          />
         </Field>
 
         <Field label={t('community.ask.region')}>
@@ -217,7 +213,6 @@ function DiagnosisNote({ result }: { result: DiagnosisResult }) {
 const styles = StyleSheet.create({
   form: { gap: spacing.lg, paddingTop: spacing.sm },
   field: { gap: spacing.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   region: {
     minHeight: sizes.control,
     justifyContent: 'center',

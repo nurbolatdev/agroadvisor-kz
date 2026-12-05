@@ -42,6 +42,17 @@ describe('filterAgrochemists', () => {
     ])
   })
 
+  it('finds a name and a specialization in either Unicode form with a query in the other', () => {
+    const nfc = 'Майя Қайыр'.normalize('NFC')
+    const nfd = nfc.normalize('NFD')
+    expect(nfc).not.toBe(nfd)
+    const names = (code: string) => (code === 'x' ? 'Защитный'.normalize('NFD') : code)
+    const people = [card(nfc), card(nfd, ['x']), card('Другой')]
+    expect(filterAgrochemists(people, 'май'.normalize('NFD'), names)).toHaveLength(2)
+    expect(filterAgrochemists(people, 'май'.normalize('NFC'), names)).toHaveLength(2)
+    expect(filterAgrochemists(people, 'тный'.normalize('NFC'), names)).toHaveLength(1)
+  })
+
   it('returns nothing when nobody matches', () => {
     expect(filterAgrochemists(items, 'zzz', name)).toEqual([])
   })

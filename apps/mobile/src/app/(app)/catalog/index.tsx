@@ -90,6 +90,7 @@ export default function CatalogScreen() {
             <CatalogLine
               item={item}
               showCrop={crop === null}
+              query={query}
               onPress={() => router.push(`/catalog/${item.code}`)}
             />
           </View>
