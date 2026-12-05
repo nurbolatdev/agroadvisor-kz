@@ -100,7 +100,12 @@ function AskForm() {
         ) : null}
 
         <Field label={t('community.ask.crop')}>
-          <CropSelect value={form.crop} locked={form.cropLocked} onChange={form.setCrop} />
+          <CropSelect
+            value={form.crop}
+            locked={form.cropLocked}
+            onChange={form.setCrop}
+            failed={form.diagnosis.status === 'failed'}
+          />
         </Field>
 
         <Field label={t('community.ask.region')}>

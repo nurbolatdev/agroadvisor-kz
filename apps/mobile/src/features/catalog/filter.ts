@@ -17,7 +17,8 @@ export function catalogType(kind: DiseaseSummary['kind']): CatalogType | null {
 
 // "Ё" and "е" are one letter for a farmer typing on a phone.
 function normalize(text: string): string {
-  return text.trim().toLowerCase().replaceAll('ё', 'е')
+  // NFC first: "й" typed as "и" + a combining breve must find the entry written as one letter, and back
+  return text.normalize('NFC').trim().toLowerCase().replaceAll('ё', 'е')
 }
 
 // The reference has no search or paging on the server, so the crop, the type and the search are applied

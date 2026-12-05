@@ -141,7 +141,28 @@ describe('matchesByLatinOnly', () => {
   })
 })
 
+describe('search and Unicode forms', () => {
+  // "й" as one letter (NFC) and as "и" + a combining breve (NFD)
+  const nfc = 'Майя'.normalize('NFC')
+  const nfd = 'Майя'.normalize('NFD')
+
+  it('finds an entry in either form with a query in the other', () => {
+    expect(nfc).not.toBe(nfd)
+    const entries = [item({ code: 'wheat__x', cropCode: 'wheat', name: nfc })]
+    const find = (query: string) =>
+      filterCatalog(entries, { crop: null, type: 'disease', query }).length
+    expect(find(nfd)).toBe(1)
+    const entriesNfd = [item({ code: 'wheat__x', cropCode: 'wheat', name: nfd })]
+    expect(filterCatalog(entriesNfd, { crop: null, type: 'disease', query: nfc })).toHaveLength(1)
+  })
+})
+
 describe('hasLongWord', () => {
+  it('has its border at 12 letters: 12 is not long, 13 is', () => {
+    expect(hasLongWord('a'.repeat(12))).toBe(false)
+    expect(hasLongWord(`short ${'a'.repeat(13)}`)).toBe(true)
+  })
+
   it('finds a word the badge on the right would cut', () => {
     expect(hasLongWord('Жүгерінің гельминтоспориозы')).toBe(true)
     expect(hasLongWord('Late blight')).toBe(false)

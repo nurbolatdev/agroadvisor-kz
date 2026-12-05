@@ -75,19 +75,20 @@ describe('AskScreen', () => {
     // a closed box with a hint, the four crops appear under it on a tap
     expect(screen.getByText('Выберите культуру')).toBeTruthy()
     expect(screen.queryByText('Томат')).toBeNull()
-    const box = screen.getByLabelText('Выберите культуру')
+    const box = screen.getByLabelText('Культура: Выберите культуру')
     expect(box.props.accessibilityState).toMatchObject({ expanded: false, disabled: false })
-    expect(box.props.accessibilityHint).toBe('Культура')
     await fireEvent.press(box)
-    expect(screen.getByLabelText('Выберите культуру').props.accessibilityState).toMatchObject({
+    expect(
+      screen.getByLabelText('Культура: Выберите культуру').props.accessibilityState,
+    ).toMatchObject({
       expanded: true,
     })
     expect(screen.getByText('Пшеница')).toBeTruthy()
     expect(screen.getByText('Томат')).toBeTruthy()
     await fireEvent.press(screen.getByText('Томат'))
-    // the list closes and the box shows the value only (the name of the field is the hint)
+    // the list closes and the box shows the choice
     expect(screen.queryByText('Пшеница')).toBeNull()
-    expect(screen.getByLabelText('Томат').props.accessibilityState).toMatchObject({
+    expect(screen.getByLabelText('Культура: Томат').props.accessibilityState).toMatchObject({
       expanded: false,
     })
   })
@@ -98,8 +99,19 @@ describe('AskScreen', () => {
     jest.requireMock('@/services').diagnosisApi.get.mockReturnValueOnce(new Promise(() => {}))
     await render(<AskScreen />)
     expect(screen.queryByText('Выберите культуру')).toBeNull()
-    const box = screen.getByLabelText('—')
+    const box = screen.getByLabelText('Культура: загружается')
     expect(box.props.accessibilityState).toMatchObject({ disabled: true })
+  })
+
+  it('does not say "loading" for ever when the diagnosis could not be read', async () => {
+    mockParams = { diagnosisId: 'd1' }
+    jest
+      .requireMock('@/services')
+      .diagnosisApi.get.mockReturnValueOnce(Promise.reject(new Error('x')))
+    await render(<AskScreen />)
+    expect(await screen.findByText(/Не удалось прочитать диагноз/)).toBeTruthy()
+    expect(screen.getByLabelText('Культура: не определена')).toBeTruthy()
+    expect(screen.queryByLabelText(/загружается/)).toBeNull()
   })
 
   it('shows the diagnosis and locks the crop it came with', async () => {
@@ -110,7 +122,7 @@ describe('AskScreen', () => {
     expect(screen.getByText('Фото и результат ИИ добавлены')).toBeTruthy()
     expect(screen.getByText('Пшеница')).toBeTruthy()
     // the box of the crop of a diagnosis does not open: no list of other crops
-    const box = screen.getByLabelText('Пшеница')
+    const box = screen.getByLabelText('Культура: Пшеница')
     expect(box.props.accessibilityState).toMatchObject({ disabled: true })
     await fireEvent.press(box)
     expect(screen.queryByText('Томат')).toBeNull()
@@ -127,7 +139,7 @@ describe('AskScreen', () => {
     mockMe = { regionId: null }
     await render(<AskScreen />)
     expect(screen.getByText('Укажите регион в профиле, чтобы задать вопрос')).toBeTruthy()
-    await fireEvent.press(screen.getByLabelText('Выберите культуру'))
+    await fireEvent.press(screen.getByLabelText('Культура: Выберите культуру'))
     await fireEvent.press(screen.getByText('Пшеница'))
     await fireEvent.changeText(screen.getByLabelText('Заголовок'), 'Жёлтые полосы')
     await fireEvent.changeText(screen.getByLabelText('Описание'), 'Появились после жары')
@@ -138,7 +150,7 @@ describe('AskScreen', () => {
   it('publishes and opens the new question', async () => {
     mockAsk.mockResolvedValueOnce({ id: 'q9' })
     await render(<AskScreen />)
-    await fireEvent.press(screen.getByLabelText('Выберите культуру'))
+    await fireEvent.press(screen.getByLabelText('Культура: Выберите культуру'))
     await fireEvent.press(screen.getByText('Пшеница'))
     await fireEvent.changeText(screen.getByLabelText('Заголовок'), 'Жёлтые полосы')
     await fireEvent.changeText(screen.getByLabelText('Описание'), 'Появились после жары')
@@ -157,7 +169,7 @@ describe('AskScreen', () => {
   it('says what went wrong and stays on the screen', async () => {
     mockAsk.mockRejectedValueOnce(new ApiError(429, 'rate_limited', 'slow down'))
     await render(<AskScreen />)
-    await fireEvent.press(screen.getByLabelText('Выберите культуру'))
+    await fireEvent.press(screen.getByLabelText('Культура: Выберите культуру'))
     await fireEvent.press(screen.getByText('Пшеница'))
     await fireEvent.changeText(screen.getByLabelText('Заголовок'), 'Жёлтые полосы')
     await fireEvent.changeText(screen.getByLabelText('Описание'), 'Появились после жары')

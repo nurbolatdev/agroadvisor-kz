@@ -18,11 +18,13 @@ export function filterAgrochemists(
   query: string,
   specializationName: (code: string) => string,
 ): AgrochemistCard[] {
-  const needle = query.trim().toLowerCase()
+  // NFC: "й" typed as "и" + a combining breve must find the name written as one letter, and back
+  const fold = (text: string) => text.normalize('NFC').trim().toLowerCase()
+  const needle = fold(query)
   if (!needle) return items
   return items.filter(
     (a) =>
-      a.fullName.toLowerCase().includes(needle) ||
-      a.specializations.some((code) => specializationName(code).toLowerCase().includes(needle)),
+      fold(a.fullName).includes(needle) ||
+      a.specializations.some((code) => fold(specializationName(code)).includes(needle)),
   )
 }

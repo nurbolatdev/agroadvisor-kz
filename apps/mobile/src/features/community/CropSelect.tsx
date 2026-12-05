@@ -12,24 +12,33 @@ type Props = {
   // a question from a diagnosis keeps the crop of the diagnosis: the box shows it and does not open
   locked: boolean
   onChange: (crop: Crop) => void
+  // the diagnosis could not be read: the crop will not come, so the box must not say "loading" for ever
+  failed?: boolean
 }
 
 // The crop of a new question (screen 26): a box with the crop and an arrow; a tap opens the list of the four
 // crops under it. A locked box keeps the arrow, as in the frame, but greyed and not pressable; while the
 // diagnosis is still loading a locked box shows a dash, not the hint to choose.
-export function CropSelect({ value, locked, onChange }: Props) {
+export function CropSelect({ value, locked, onChange, failed = false }: Props) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const name = value ? t(`diagnosis.crops.${value}`) : null
   const shown = name ?? (locked ? '—' : t('community.ask.chooseCrop'))
+  // a screen reader does not read a dash: while the crop of the diagnosis is not known it says "loading"
+  const spoken =
+    name ??
+    (locked
+      ? t(failed ? 'community.ask.cropUnknown' : 'community.ask.cropLoading')
+      : t('community.ask.chooseCrop'))
 
   return (
     <View style={styles.wrap}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={shown}
-        accessibilityHint={t('community.ask.crop')}
-        accessibilityState={locked ? { disabled: true } : { expanded: open }}
+        accessibilityLabel={`${t('community.ask.crop')}: ${spoken}`}
+        accessibilityHint={locked ? undefined : t('community.ask.cropHint')}
+        // a locked box is "disabled" through the `disabled` prop below: one source for the state and the press
+        accessibilityState={locked ? undefined : { expanded: open }}
         disabled={locked}
         onPress={() => setOpen((o) => !o)}
         style={styles.box}
