@@ -1,6 +1,6 @@
 import type { Consultation } from '@/api/consultations'
 
-import { chatTimeLabel, counterpartName, filterChats } from './helpers'
+import { chatFilters, chatTimeLabel, counterpartName, filterChats } from './helpers'
 
 const base: Consultation = {
   id: 'c1',
@@ -33,6 +33,16 @@ describe('filterChats', () => {
   it('keeps only unread chats', () => {
     const result = filterChats(items, { query: '', filter: 'unread', asAgrochemist: false })
     expect(result.map((c) => c.id)).toEqual(['1'])
+  })
+
+  it('keeps the active or the closed chats, and offers them to an agrochemist only', () => {
+    const mixed = [make({ id: '1' }), make({ id: '2', status: 'closed' })]
+    const ids = (filter: 'active' | 'closed') =>
+      filterChats(mixed, { query: '', filter, asAgrochemist: true }).map((c) => c.id)
+    expect(ids('active')).toEqual(['1'])
+    expect(ids('closed')).toEqual(['2'])
+    expect(chatFilters(true)).toEqual(['all', 'active', 'closed'])
+    expect(chatFilters(false)).toEqual(['all', 'unread'])
   })
 
   it('searches the name of the other side, ignoring case', () => {
