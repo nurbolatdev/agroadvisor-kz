@@ -2,6 +2,7 @@ import type { AuthApi } from '@/api/auth'
 import type { DiagnosisHistoryApi, DiagnosisResult } from '@/api/diagnosis'
 import { createMockAuthApi } from '@/api/mock/auth'
 import type { Me, UsersApi } from '@/api/users'
+import { createDiagnosisCache } from '@/features/requests/diagnosisCache'
 import { createHistoryStore } from '@/store/history'
 import { createProfileStore } from '@/store/profile'
 import { createSessionStore, type TokenStorage } from '@/store/session'
@@ -67,6 +68,8 @@ function setup() {
   })
 
   const diagnosis = { clearAnswers: jest.fn(), restore: jest.fn() }
+  // the diagnoses read for the request cards of an agrochemist
+  const requestDiagnoses = createDiagnosisCache(async (id) => ({ id }) as DiagnosisResult)
 
   session.subscribe((state, previous) =>
     onUserChange(state, previous, {
@@ -74,12 +77,23 @@ function setup() {
       history: history.getState(),
       profile: profile.getState(),
       verification: { reset: jest.fn() },
+      requestDiagnoses,
     }),
   )
   // the same as the second subscription in services.ts
   session.subscribe((state, previous) => onSignedIn(state, previous, useSettings.getState()))
 
-  return { tokens, authApi, session, history, profile, usersApi, diagnosis, rolesData }
+  return {
+    tokens,
+    authApi,
+    session,
+    history,
+    profile,
+    usersApi,
+    diagnosis,
+    rolesData,
+    requestDiagnoses,
+  }
 }
 
 const farmer = {
@@ -118,10 +132,12 @@ describe('signing out and the roles saved on the phone', () => {
 
 describe('signing out', () => {
   it('drops the tokens, the profile and the history, and the language stays', async () => {
-    const { tokens, authApi, session, history, profile, diagnosis } = setup()
+    const { tokens, authApi, session, history, profile, diagnosis, requestDiagnoses } = setup()
     await session.getState().register(farmer)
     await history.getState().load()
     await profile.getState().load()
+    await requestDiagnoses.load('c1')
+    expect(requestDiagnoses.peek('c1')).not.toBeNull()
     const refreshToken = tokens.value
     expect(history.getState().items).toHaveLength(1)
     expect(profile.getState().me).not.toBeNull()
@@ -140,6 +156,7 @@ describe('signing out', () => {
     expect(profile.getState()).toMatchObject({ me: null, phase: 'idle' })
     expect(history.getState()).toMatchObject({ items: [], phase: 'idle' })
     expect(diagnosis.clearAnswers).toHaveBeenCalledTimes(1)
+    expect(requestDiagnoses.peek('c1')).toBeNull()
     // the language belongs to the phone, not to the person
     expect(useSettings.getState()).toMatchObject({ language: 'kk', languageChosen: true })
     expect(storage.getString('settings.language')).toBe('kk')

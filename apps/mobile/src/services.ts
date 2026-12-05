@@ -36,6 +36,7 @@ import { shouldResetApplication } from '@/features/agrochemist/applicationLifecy
 import { createDiseaseMapCache } from '@/features/disease-map/cache'
 import { createDiseaseCatalog } from '@/features/diseases/catalog'
 import { createPendingQueue } from '@/features/diagnosis/pendingQueue'
+import { createDiagnosisCache } from '@/features/requests/diagnosisCache'
 import { preparePhoto } from '@/features/diagnosis/photo'
 import { expoPhotoToolkit } from '@/features/diagnosis/photoToolkit'
 import { expoQueueFiles } from '@/features/diagnosis/queueFiles'
@@ -115,6 +116,10 @@ export const consultationsApi =
         },
       })
     : createConsultationsApi(apiClient)
+
+// The diagnoses on the cards of the requests of an agrochemist: shared, limited, and forgotten when the user
+// changes (see onUserChange).
+export const requestDiagnoses = createDiagnosisCache((id) => consultationsApi.diagnosis(id))
 
 // The community feed and questions (screens 24-26, docs/api/community.md). The mock has no region in its
 // profile, so it answers for region 1; a diagnosis attached to a question is one the mock diagnosis made.
@@ -292,6 +297,7 @@ useSession.subscribe((state, previous) =>
     history: useHistory.getState(),
     profile: useProfile.getState(),
     verification: useVerificationStore.getState(),
+    requestDiagnoses,
   }),
 )
 

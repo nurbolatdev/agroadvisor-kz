@@ -80,6 +80,8 @@ export const sizes = {
   dot: 8,
   // the photo at the top of the result screen (frame 10)
   resultPhoto: 280,
+  // the photo at the top of a request an agrochemist opens (frame 23a)
+  requestPhoto: 180,
   scanLine: 3,
   // the camera screen (frame 08): the ring of the shutter (the white disc in it is `fab`), the arm and the
   // stroke of the corner brackets of the frame
