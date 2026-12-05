@@ -737,7 +737,7 @@ export const kk: Translation = {
     agoMinutes: '{{count}} мин бұрын',
     agoHours: '{{count}} сағ бұрын',
     aiConfidence: 'ЖИ сенімділігі {{percent}}%',
-    field: 'Егістік',
+    cropAndRegion: 'Дақыл және өңір',
     chip: {
       disease: 'Ауру табылды',
       healthy: 'Өсімдік сау',

@@ -21,15 +21,23 @@ export function RequestDiagnosis({ consultationId, diagnosis }: Props) {
   return (
     <View style={styles.block}>
       <RequestPhoto consultationId={consultationId} style={styles.photo} />
-      <View style={styles.chip}>
-        <Badge
-          label={t(`requests.chip.${chip.key}`)}
-          tone={chip.tone}
-          icon={chip.key === 'disease' ? TriangleAlert : chip.key === 'healthy' ? Check : undefined}
-        />
-      </View>
+      {chip.key === 'notIdentified' ? null : (
+        <View style={styles.chip}>
+          <Badge
+            label={t(`requests.chip.${chip.key}`)}
+            tone={chip.tone}
+            icon={
+              chip.key === 'disease' ? TriangleAlert : chip.key === 'healthy' ? Check : undefined
+            }
+          />
+        </View>
+      )}
       {summary.diseaseCode ? (
-        <Named code={summary.diseaseCode} percent={summary.confidencePercent} />
+        <Named
+          code={summary.diseaseCode}
+          healthy={summary.variant === 'healthy'}
+          percent={summary.confidencePercent}
+        />
       ) : (
         <>
           <AppText variant="h1">{t('requests.notIdentified')}</AppText>
@@ -44,8 +52,17 @@ export function RequestDiagnosis({ consultationId, diagnosis }: Props) {
   )
 }
 
-// Until the reference answers, or if it cannot, the code of the class stands in for the name
-function Named({ code, percent }: { code: string; percent: number | null }) {
+// Until the reference answers, or if it cannot, a word for what the AI found stands in for the name (never
+// the code of the class)
+function Named({
+  code,
+  healthy,
+  percent,
+}: {
+  code: string
+  healthy: boolean
+  percent: number | null
+}) {
   const { t } = useTranslation()
   const { state } = useDiseaseDetail(code)
   const disease = state.status === 'ready' ? state.detail.disease : null
@@ -57,7 +74,9 @@ function Named({ code, percent }: { code: string; percent: number | null }) {
     .join(' · ')
   return (
     <>
-      <AppText variant="h1">{disease?.name ?? code}</AppText>
+      <AppText variant="h1">
+        {disease?.name ?? t(healthy ? 'requests.chip.healthy' : 'requests.chip.disease')}
+      </AppText>
       {line ? (
         <AppText variant="small" color={colors.textMuted}>
           {line}

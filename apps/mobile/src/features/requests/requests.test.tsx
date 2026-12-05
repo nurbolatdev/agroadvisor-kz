@@ -157,6 +157,58 @@ describe('requests list', () => {
     expect(screen.getByText('Tomato')).toBeTruthy()
   })
 
+  it('puts the name of the disease first in the label of the card', async () => {
+    mockDisease = lateBlight
+    mockApi.list.mockResolvedValue([request({ diagnosisId: 'd1' })])
+    mockApi.diagnosis.mockResolvedValue(diagnosisOf())
+    await render(<RequestsList />)
+
+    expect(await screen.findByLabelText(/^Late blight, AI: 94% · Tomato/)).toBeTruthy()
+  })
+
+  it('says "not identified" and keeps the confidence for an unsure answer', async () => {
+    mockApi.list.mockResolvedValue([request({ diagnosisId: 'd1' })])
+    mockApi.diagnosis.mockResolvedValue(
+      diagnosisOf({
+        status: 'low_confidence',
+        top1: { code: 'tomato__late_blight', confidence: 0.4 },
+      }),
+    )
+    await render(<RequestsList />)
+
+    expect(await screen.findByText('Not identified')).toBeTruthy()
+    expect(screen.getByText('AI: 40% · Tomato')).toBeTruthy()
+  })
+
+  it('does not show the farmer or the class code while the reference has not answered', async () => {
+    mockApi.list.mockResolvedValue([request({ diagnosisId: 'd1' })])
+    mockApi.diagnosis.mockResolvedValue(diagnosisOf())
+    await render(<RequestsList />)
+
+    expect(await screen.findByText('Disease detected')).toBeTruthy()
+    expect(screen.queryByText('Erlan Abenov')).toBeNull()
+    expect(screen.queryByText('tomato__late_blight')).toBeNull()
+  })
+
+  it('names a healthy plant in the card', async () => {
+    mockApi.list.mockResolvedValue([request({ diagnosisId: 'd1' })])
+    mockApi.diagnosis.mockResolvedValue(
+      diagnosisOf({ top1: { code: 'tomato__healthy', confidence: 0.97 } }),
+    )
+    await render(<RequestsList />)
+
+    expect(await screen.findByText('Plant is healthy')).toBeTruthy()
+  })
+
+  it('keeps the card of the farmer when the diagnosis cannot be read, and tries again', async () => {
+    mockApi.list.mockResolvedValue([request({ diagnosisId: 'd1' })])
+    mockApi.diagnosis.mockRejectedValueOnce(new NetworkError())
+    await render(<RequestsList />)
+
+    expect(await screen.findByText('Erlan Abenov')).toBeTruthy()
+    expect(screen.queryByText('Not identified')).toBeNull()
+  })
+
   it('draws a request without a diagnosis by the name of the farmer', async () => {
     await render(<RequestsList />)
 
@@ -265,7 +317,7 @@ describe('request screen', () => {
     expect(await screen.findByText('Late blight')).toBeTruthy()
     expect(screen.getByText('Disease detected')).toBeTruthy()
     expect(screen.getByText('Phytophthora infestans · AI confidence 94%')).toBeTruthy()
-    expect(screen.getByText('Field')).toBeTruthy()
+    expect(screen.getByText('Crop and region')).toBeTruthy()
     expect(screen.getByText('Tomato · Turkestan region')).toBeTruthy()
   })
 
@@ -286,6 +338,23 @@ describe('request screen', () => {
     expect(screen.queryByText('Late blight')).toBeNull()
   })
 
+  it('names no class code and shows no chip twice when the reference is down (23a)', async () => {
+    mockApi.get.mockResolvedValue(request({ diagnosisId: 'd1' }))
+    mockApi.diagnosis.mockResolvedValue(diagnosisOf())
+    await render(<RequestScreen />)
+
+    expect(await screen.findAllByText('Disease detected')).toHaveLength(2)
+    expect(screen.queryByText('tomato__late_blight')).toBeNull()
+  })
+
+  it('draws no chip beside "Not identified" for an unknown answer', async () => {
+    mockApi.get.mockResolvedValue(request({ diagnosisId: 'd1' }))
+    mockApi.diagnosis.mockResolvedValue(diagnosisOf({ status: 'unknown' }))
+    await render(<RequestScreen />)
+
+    expect(await screen.findAllByText('Not identified')).toHaveLength(1)
+  })
+
   it('tells a healthy plant', async () => {
     mockApi.get.mockResolvedValue(request({ diagnosisId: 'd1' }))
     mockApi.diagnosis.mockResolvedValue(
@@ -293,7 +362,7 @@ describe('request screen', () => {
     )
     await render(<RequestScreen />)
 
-    expect(await screen.findByText('Plant is healthy')).toBeTruthy()
+    expect((await screen.findAllByText('Plant is healthy')).length).toBeGreaterThan(0)
     expect(screen.queryByText('Disease detected')).toBeNull()
   })
 
@@ -302,7 +371,7 @@ describe('request screen', () => {
 
     await screen.findByText('from Erlan Abenov')
     expect(screen.queryByText('Disease detected')).toBeNull()
-    expect(screen.queryByText('Field')).toBeNull()
+    expect(screen.queryByText('Crop and region')).toBeNull()
   })
 
   it('does not take the reply of the agrochemist for the message of the farmer', async () => {

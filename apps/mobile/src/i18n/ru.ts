@@ -743,7 +743,7 @@ export const ru = {
     agoMinutes: '{{count}} мин назад',
     agoHours: '{{count}} ч назад',
     aiConfidence: 'уверенность ИИ {{percent}}%',
-    field: 'Поле',
+    cropAndRegion: 'Культура и регион',
     chip: {
       disease: 'Обнаружена болезнь',
       healthy: 'Растение здорово',

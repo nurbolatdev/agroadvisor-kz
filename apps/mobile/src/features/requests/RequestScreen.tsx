@@ -116,7 +116,7 @@ function RequestView({ id }: { id: string }) {
           {field ? (
             <>
               <AppText variant="caption" color={colors.textMuted}>
-                {t('requests.field')}
+                {t('requests.cropAndRegion')}
               </AppText>
               <AppText variant="body">{field}</AppText>
             </>
