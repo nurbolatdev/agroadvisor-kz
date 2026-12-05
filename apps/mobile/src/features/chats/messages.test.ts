@@ -1,6 +1,6 @@
 import type { ChatMessage } from '@/api/consultations'
 
-import { chatPhotoSource, lastIncoming, mergeMessages, newestId } from './messages'
+import { chatPhotoSource, dayLabel, lastIncoming, mergeMessages, newestId } from './messages'
 
 const msg = (id: string, senderId: string, at: string, extra: Partial<ChatMessage> = {}) => ({
   id,
@@ -40,6 +40,21 @@ describe('lastIncoming and newestId', () => {
   it('takes the newest message as the cursor', () => {
     expect(newestId(list)).toBe('b')
     expect(newestId([])).toBeUndefined()
+  })
+})
+
+describe('day separator', () => {
+  const now = new Date(2026, 8, 24, 12, 0)
+
+  it('says today, yesterday or the date', () => {
+    expect(dayLabel(new Date(2026, 8, 24, 9, 41).toISOString(), now, 'en')).toBe('today')
+    expect(dayLabel(new Date(2026, 8, 23, 23, 59).toISOString(), now, 'en')).toBe('yesterday')
+    const older = dayLabel(new Date(2026, 8, 1, 10, 0).toISOString(), now, 'en')
+    expect(older).toEqual({ date: 'September 1' })
+  })
+
+  it('has no label for an unreadable time', () => {
+    expect(dayLabel('not a date', now, 'en')).toBeNull()
   })
 })
 

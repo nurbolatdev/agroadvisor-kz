@@ -11,11 +11,11 @@ import { useProfile } from '@/services'
 import { colors, radii, spacing } from '@/theme/tokens'
 
 import { ChatRow } from './ChatRow'
-import { filterChats, type ChatFilter } from './helpers'
+import { chatFilters, filterChats, type ChatFilter } from './helpers'
 import { useChats } from './useChats'
 
 // The chats tab (screens 17b for a farmer, 17c for an agrochemist): every conversation that was accepted, the
-// latest first, in one white card with a search by the name and the filter "unread". A farmer also gets the
+// latest first, in one white card with a search by the name and filters (a farmer: "unread"; an agrochemist: "active" and "closed"). A farmer also gets the
 // way to find a new agrochemist, because a chat starts only from a sent diagnosis.
 export function ChatsScreen() {
   const { t } = useTranslation()
@@ -52,16 +52,14 @@ export function ChatsScreen() {
         />
       </View>
       <View style={styles.chips}>
-        <Chip
-          label={t('chats.filterAll')}
-          selected={filter === 'all'}
-          onPress={() => setFilter('all')}
-        />
-        <Chip
-          label={t('chats.filterUnread')}
-          selected={filter === 'unread'}
-          onPress={() => setFilter('unread')}
-        />
+        {chatFilters(agrochemist).map((name) => (
+          <Chip
+            key={name}
+            label={t(`chats.filters.${name}`)}
+            selected={filter === name}
+            onPress={() => setFilter(name)}
+          />
+        ))}
       </View>
 
       <ScrollView

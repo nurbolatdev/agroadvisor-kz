@@ -105,7 +105,12 @@ export default function CameraScreen() {
           />
         </View>
         {message ? (
-          <AppText color={colors.danger} style={styles.gap}>
+          <AppText
+            color={colors.danger}
+            style={styles.gap}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
             {message}
           </AppText>
         ) : null}
@@ -150,7 +155,12 @@ export default function CameraScreen() {
       </View>
       <View style={[styles.bottom, { paddingBottom: insets.bottom + spacing.lg }]}>
         {message ? (
-          <AppText color={colors.white} style={styles.message}>
+          <AppText
+            color={colors.white}
+            style={styles.message}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
             {message}
           </AppText>
         ) : null}
