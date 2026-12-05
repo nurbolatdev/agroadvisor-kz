@@ -56,6 +56,15 @@ describe('method steps', () => {
     ])
   })
 
+  it('keeps a dose that starts with a decimal number', () => {
+    expect(methodSteps('0.5 л/га')).toEqual(['0.5 л/га'])
+    expect(methodSteps('Опрыскать.\n3.5% раствор')).toEqual(['Опрыскать.', '3.5% раствор'])
+    expect(methodSteps('1) Смешать 2.5 г с водой\n2) Опрыскать')).toEqual([
+      'Смешать 2.5 г с водой',
+      'Опрыскать',
+    ])
+  })
+
   it('gives no steps for an empty method', () => {
     expect(methodSteps(null)).toEqual([])
     expect(methodSteps('  ')).toEqual([])

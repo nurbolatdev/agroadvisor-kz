@@ -16,6 +16,10 @@ type Props<T extends FieldValues> = Omit<
 // Input bound to react-hook-form; the error message is an i18n key, translated here.
 export function FormField<T extends FieldValues>({ control, name, label, ...rest }: Props<T>) {
   const { t } = useTranslation()
+  // a password field gets the eye (the screens pass `secureTextEntry`)
+  const revealLabels = rest.secureTextEntry
+    ? { show: t('auth.showPassword'), hide: t('auth.hidePassword') }
+    : undefined
   return (
     <Controller
       control={control}
@@ -23,6 +27,7 @@ export function FormField<T extends FieldValues>({ control, name, label, ...rest
       render={({ field, fieldState }) => (
         <Input
           {...rest}
+          revealLabels={revealLabels}
           label={label}
           value={field.value}
           onChangeText={field.onChange}
