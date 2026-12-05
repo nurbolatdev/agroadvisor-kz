@@ -50,6 +50,9 @@ jest.mock('@/services', () => ({
   useSession: (select: (s: { accessToken: string; logout: () => void }) => unknown) =>
     select({ accessToken: 't', logout: () => undefined }),
 }))
+jest.mock('@/features/agrochemists/useRegionName', () => ({
+  useRegionName: () => (id: number | null | undefined) => (id === 7 ? 'Turkestan region' : null),
+}))
 let mockDisease: { status: string; detail?: unknown } = { status: 'loading' }
 jest.mock('@/features/diseases/useDiseaseDetail', () => ({
   useDiseaseDetail: () => ({ state: mockDisease }),
@@ -251,16 +254,55 @@ describe('request screen', () => {
     expect(mockApi.decline).not.toHaveBeenCalled()
   })
 
-  it('shows the attached diagnosis card', async () => {
-    mockApi.get.mockResolvedValue(request({ diagnosisId: 'd1' }))
-    mockApi.diagnosis.mockResolvedValue({
-      id: 'd1',
-      crop: 'tomato',
-      top1: { code: 'tomato__late_blight', confidence: 0.94 },
-    })
+  it('shows the attached diagnosis, the chip, the Latin name and the field (23a)', async () => {
+    mockDisease = lateBlight
+    mockApi.get.mockResolvedValue(
+      request({ diagnosisId: 'd1', farmer: { id: 'f1', fullName: 'Erlan Abenov', regionId: 7 } }),
+    )
+    mockApi.diagnosis.mockResolvedValue(diagnosisOf())
     await render(<RequestScreen />)
 
-    expect(await screen.findByText('AI diagnosis · 94%')).toBeTruthy()
+    expect(await screen.findByText('Late blight')).toBeTruthy()
+    expect(screen.getByText('Disease detected')).toBeTruthy()
+    expect(screen.getByText('Phytophthora infestans · AI confidence 94%')).toBeTruthy()
+    expect(screen.getByText('Field')).toBeTruthy()
+    expect(screen.getByText('Tomato · Turkestan region')).toBeTruthy()
+  })
+
+  it('does not name a disease the model was not sure about', async () => {
+    mockDisease = lateBlight
+    mockApi.get.mockResolvedValue(request({ diagnosisId: 'd1' }))
+    mockApi.diagnosis.mockResolvedValue(
+      diagnosisOf({
+        status: 'low_confidence',
+        top1: { code: 'tomato__late_blight', confidence: 0.4 },
+      }),
+    )
+    await render(<RequestScreen />)
+
+    expect(await screen.findByText('AI is not sure')).toBeTruthy()
+    expect(screen.getByText('Not identified')).toBeTruthy()
+    expect(screen.getByText('AI confidence 40%')).toBeTruthy()
+    expect(screen.queryByText('Late blight')).toBeNull()
+  })
+
+  it('tells a healthy plant', async () => {
+    mockApi.get.mockResolvedValue(request({ diagnosisId: 'd1' }))
+    mockApi.diagnosis.mockResolvedValue(
+      diagnosisOf({ top1: { code: 'tomato__healthy', confidence: 0.97 } }),
+    )
+    await render(<RequestScreen />)
+
+    expect(await screen.findByText('Plant is healthy')).toBeTruthy()
+    expect(screen.queryByText('Disease detected')).toBeNull()
+  })
+
+  it('has no photo, chip or field block for a request without a diagnosis', async () => {
+    await render(<RequestScreen />)
+
+    await screen.findByText('from Erlan Abenov')
+    expect(screen.queryByText('Disease detected')).toBeNull()
+    expect(screen.queryByText('Field')).toBeNull()
   })
 
   it('does not take the reply of the agrochemist for the message of the farmer', async () => {
