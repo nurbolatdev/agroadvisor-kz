@@ -1,6 +1,7 @@
 import { Redirect, useFocusEffect, useRouter } from 'expo-router'
+import { BlurTargetView, BlurView } from 'expo-blur'
 import { Check, Clock, Lock, ShieldCheck, TriangleAlert, Upload } from 'lucide-react-native'
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
 
@@ -15,6 +16,8 @@ import { colors, fonts, radii, sizes, spacing } from '@/theme/tokens'
 import { mapVerificationStatus } from '../verificationStatus'
 import { useVerification } from '../useVerification'
 import { firstName, shortDate } from './format'
+
+const BLUR_INTENSITY = 30
 
 // The requests tab of an agrochemist (frames 22a, 22b, 22c). What it shows follows the check of the profile:
 //  - pending: the notice, the steps of the application, and the requests locked until the check is done;
@@ -147,6 +150,7 @@ function Pending({
   // The state is already "ready" while it is read again, so the screen shows nothing by itself: the link is
   // off and a spinner stands in its place until the answer (or the failure, which keeps what is shown) comes.
   const [checking, setChecking] = useState(false)
+  const ghostsRef = useRef<ComponentRef<typeof View>>(null)
   const check = async () => {
     setChecking(true)
     try {
@@ -198,14 +202,44 @@ function Pending({
 
       <View style={styles.section}>
         <AppText variant="h2">{t('agrochemist.cabinet.requestsTitle')}</AppText>
-        <View style={[styles.card, styles.locked]}>
-          <Lock size={sizes.icon} color={colors.primary} />
-          <AppText variant="h2" style={styles.centerText}>
-            {t('agrochemist.cabinet.locked.title')}
-          </AppText>
-          <AppText variant="small" color={colors.textMuted} style={styles.centerText}>
-            {t('agrochemist.cabinet.locked.hint')}
-          </AppText>
+        <View style={styles.lockedArea}>
+          {/* Blurred stand-ins for the requests that will appear: no real data, hidden from screen readers */}
+          <View
+            testID="requests-placeholders"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            pointerEvents="none"
+            style={styles.ghostLayer}
+          >
+            {/* Android blurs only what is inside a BlurTargetView */}
+            <BlurTargetView ref={ghostsRef} style={styles.ghosts}>
+              {[0, 1].map((i) => (
+                <View key={i} style={[styles.card, styles.ghost]}>
+                  <View style={styles.ghostPhoto} />
+                  <View style={styles.ghostLines}>
+                    <View style={styles.ghostLine} />
+                    <View style={[styles.ghostLine, styles.ghostLineShort]} />
+                  </View>
+                </View>
+              ))}
+            </BlurTargetView>
+            <BlurView
+              intensity={BLUR_INTENSITY}
+              tint="light"
+              blurTarget={ghostsRef}
+              blurMethod="dimezisBlurViewSdk31Plus"
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
+          <View style={[styles.card, styles.locked]}>
+            <Lock size={sizes.icon} color={colors.primary} />
+            <AppText variant="h2" style={styles.centerText}>
+              {t('agrochemist.cabinet.locked.title')}
+            </AppText>
+            <AppText variant="small" color={colors.textMuted} style={styles.centerText}>
+              {t('agrochemist.cabinet.locked.hint')}
+            </AppText>
+          </View>
         </View>
       </View>
     </>
@@ -302,7 +336,34 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.white,
   },
-  locked: { alignItems: 'center' },
+  // two cards of the placeholders fit; the lock card sets the height when its text is longer
+  lockedArea: { justifyContent: 'center', minHeight: sizes.control * 4 },
+  ghostLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+  },
+  ghosts: { gap: spacing.md },
+  ghost: { flexDirection: 'row', alignItems: 'center' },
+  ghostPhoto: {
+    width: sizes.touch,
+    height: sizes.touch,
+    borderRadius: radii.md,
+    backgroundColor: colors.primaryDark,
+  },
+  ghostLines: { flex: 1, gap: spacing.sm },
+  ghostLine: { height: spacing.md, borderRadius: radii.sm, backgroundColor: colors.textMuted },
+  ghostLineShort: { width: '60%' },
+  locked: {
+    alignSelf: 'center',
+    alignItems: 'center',
+    maxWidth: '85%',
+    marginVertical: spacing.lg,
+  },
   centerText: { textAlign: 'center' },
   step: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   mark: {

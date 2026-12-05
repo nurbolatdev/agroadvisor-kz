@@ -388,6 +388,7 @@ export const kk: Translation = {
     namePlaceholder: 'Мысалы, Өзен жанындағы қызанақ',
     crop: 'Дақыл',
     area: 'Көлемі',
+    areaUnit: 'Аудан бірлігі',
     units: { ha: 'га', sotka: 'сотық' },
     save: 'Егістікті сақтау',
     saveChanges: 'Сақтау',

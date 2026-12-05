@@ -6,6 +6,7 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -25,7 +26,7 @@ import {
 import { CROPS, isCrop } from '@/features/diagnosis/crops'
 import type { GeoPoint } from '@/lib/map'
 import { fieldsApi } from '@/services'
-import { colors, spacing } from '@/theme/tokens'
+import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
 import { FieldPointSection } from './FieldPointSection'
 import {
@@ -250,26 +251,43 @@ function FieldForm({ field }: { field?: Field }) {
           </View>
 
           <View style={styles.group}>
-            <Input
-              label={t('fields.area')}
-              value={areaText}
-              onChangeText={(text) => {
-                setAreaText(text)
-                setProblem(null)
-              }}
-              keyboardType="decimal-pad"
-              placeholder={formatArea(2.5, i18n.language)}
-              error={problem === 'noArea' ? t('fields.problems.noArea') : undefined}
-            />
-            <View style={styles.chips}>
-              {UNITS.map((u) => (
-                <Chip
-                  key={u}
-                  label={t(`fields.units.${u}`)}
-                  selected={unit === u}
-                  onPress={() => setUnit(u)}
+            <AppText variant="caption" color={colors.textMuted}>
+              {t('fields.area')}
+            </AppText>
+            <View style={styles.areaRow}>
+              <View style={styles.areaInput}>
+                <Input
+                  accessibilityLabel={t('fields.area')}
+                  value={areaText}
+                  onChangeText={(text) => {
+                    setAreaText(text)
+                    setProblem(null)
+                  }}
+                  keyboardType="decimal-pad"
+                  placeholder={formatArea(2.5, i18n.language)}
+                  error={problem === 'noArea' ? t('fields.problems.noArea') : undefined}
                 />
-              ))}
+              </View>
+              <View
+                style={styles.units}
+                accessibilityRole="radiogroup"
+                accessibilityLabel={t('fields.areaUnit')}
+              >
+                {UNITS.map((u) => (
+                  <Pressable
+                    key={u}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: unit === u }}
+                    hitSlop={spacing.xs}
+                    onPress={() => setUnit(u)}
+                    style={[styles.unit, unit === u && styles.unitSelected]}
+                  >
+                    <AppText variant="small" color={unit === u ? colors.white : colors.primaryDark}>
+                      {t(`fields.units.${u}`)}
+                    </AppText>
+                  </Pressable>
+                ))}
+              </View>
             </View>
           </View>
 
@@ -302,4 +320,21 @@ const styles = StyleSheet.create({
   form: { gap: spacing.lg, paddingBottom: spacing.xl },
   group: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  areaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  areaInput: { flex: 1 },
+  units: {
+    flexDirection: 'row',
+    minHeight: sizes.control,
+    padding: spacing.xs,
+    borderRadius: radii.md,
+    backgroundColor: colors.primarySoft,
+  },
+  unit: {
+    minWidth: sizes.touch,
+    paddingHorizontal: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.sm,
+  },
+  unitSelected: { backgroundColor: colors.primary },
 })

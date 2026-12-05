@@ -386,6 +386,7 @@ export const en: Translation = {
     namePlaceholder: 'For example, Tomatoes by the river',
     crop: 'Crop',
     area: 'Area',
+    areaUnit: 'Unit of area',
     units: { ha: 'ha', sotka: 'sotka' },
     save: 'Save the field',
     saveChanges: 'Save',

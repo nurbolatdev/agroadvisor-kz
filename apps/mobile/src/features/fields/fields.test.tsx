@@ -166,7 +166,10 @@ describe('new field screen', () => {
   it('sends the name, the crop and the area in the chosen unit, then goes back', async () => {
     await render(<NewFieldScreen />)
     await fill('  Tomatoes  ', '2,5')
+    expect(screen.getByRole('radio', { name: 'ha' })).toBeChecked()
     await fireEvent.press(screen.getByText('sotka'))
+    expect(screen.getByRole('radio', { name: 'sotka' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'ha' })).not.toBeChecked()
 
     await fireEvent.press(screen.getByText('Save the field'))
 
