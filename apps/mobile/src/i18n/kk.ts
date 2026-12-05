@@ -777,7 +777,21 @@ export const kk: Translation = {
       server: 'Сервер жауап бермеді. Қайталап көріңіз',
     },
     // kk: on review (#88)
-    stats: { fields: 'алқап', diagnoses: 'диагноз', consultations: 'кеңес' },
+    stats: {
+      fields_one: 'алқап',
+      fields_few: 'алқап',
+      fields_many: 'алқап',
+      fields_other: 'алқап',
+      diagnoses_one: 'диагноз',
+      diagnoses_few: 'диагноз',
+      diagnoses_many: 'диагноз',
+      diagnoses_other: 'диагноз',
+      consultations_one: 'кеңес',
+      consultations_few: 'кеңес',
+      consultations_many: 'кеңес',
+      consultations_other: 'кеңес',
+      noData: 'дерек жоқ',
+    },
     roles: { farmer: 'Фермер', agrochemist: 'Агрохимик', admin: 'Әкімші' },
   },
   agrochemist: {

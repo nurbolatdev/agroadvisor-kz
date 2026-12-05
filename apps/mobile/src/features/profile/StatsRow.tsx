@@ -4,13 +4,29 @@ import { StyleSheet, View } from 'react-native'
 import { AppText } from '@/components/ui'
 import { colors, radii, spacing } from '@/theme/tokens'
 
-import type { ProfileStats } from './useProfileStats'
+import type { Counted, ProfileStats } from './useProfileStats'
 
 const DASH = '–'
 
-function Stat({ value, label }: { value: string; label: string }) {
+type StatKey = 'fields' | 'diagnoses' | 'consultations'
+
+function Stat({ kind, counted }: { kind: StatKey; counted: Counted | null }) {
+  const { t } = useTranslation()
+  const value = counted === null ? DASH : `${counted.count}${counted.more ? '+' : ''}`
+  // the caption agrees with the number ("1 поле", "5 полей"); with no number it is neutral
+  const label =
+    counted === null
+      ? t('profile.stats.noData')
+      : t(`profile.stats.${kind}`, { count: counted.count })
+  const name = t(`profile.stats.${kind}`, { count: counted?.count ?? 0 })
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={styles.stat}>
+    <View
+      accessible
+      accessibilityLabel={
+        counted === null ? `${name}: ${t('profile.stats.noData')}` : `${value} ${label}`
+      }
+      style={styles.stat}
+    >
       <AppText variant="h1" color={colors.primary}>
         {value}
       </AppText>
@@ -27,21 +43,15 @@ function Stat({ value, label }: { value: string; label: string }) {
   )
 }
 
-// The three counters under the user card (screen 21): fields, diagnoses, consultations.
+// The counters under the user card (screen 21): fields, diagnoses, consultations. A counter of a feature
+// that is off (undefined) is not drawn; the others share the width.
 export function StatsRow({ stats }: { stats: ProfileStats }) {
-  const { t } = useTranslation()
-  const { fields, diagnoses, consultations } = stats
+  const kinds: StatKey[] = ['fields', 'diagnoses', 'consultations']
   return (
     <View style={styles.row}>
-      <Stat value={fields === null ? DASH : String(fields)} label={t('profile.stats.fields')} />
-      <Stat
-        value={diagnoses === null ? DASH : `${diagnoses.count}${diagnoses.more ? '+' : ''}`}
-        label={t('profile.stats.diagnoses')}
-      />
-      <Stat
-        value={consultations === null ? DASH : String(consultations)}
-        label={t('profile.stats.consultations')}
-      />
+      {kinds.map((kind) =>
+        stats[kind] === undefined ? null : <Stat key={kind} kind={kind} counted={stats[kind]} />,
+      )}
     </View>
   )
 }

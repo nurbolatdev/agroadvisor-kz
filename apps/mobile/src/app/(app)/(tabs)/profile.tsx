@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
 
 import { AppText, ErrorState, Screen } from '@/components/ui'
+import { isFeatureEnabled } from '@/features/access/featureAccess'
 import { hasAgrochemistRole } from '@/features/access/roles'
 import { AgrochemistProfile } from '@/features/agrochemist/cabinet/AgrochemistProfile'
 import { MenuRow } from '@/features/profile/MenuRow'
@@ -78,8 +79,16 @@ function FarmerProfile() {
           label={t('notifications.title')}
           onPress={() => router.push('/notifications')}
         />
-        <View style={styles.divider} />
-        <MenuRow icon={Sprout} label={t('fields.title')} onPress={() => router.push('/fields')} />
+        {isFeatureEnabled('fields') ? (
+          <>
+            <View style={styles.divider} />
+            <MenuRow
+              icon={Sprout}
+              label={t('fields.title')}
+              onPress={() => router.push('/fields')}
+            />
+          </>
+        ) : null}
       </View>
 
       <Pressable

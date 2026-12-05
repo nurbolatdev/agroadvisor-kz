@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native'
+import { getFixedT } from 'i18next'
 
 import { NetworkError } from '@/api/errors'
 import type { Me } from '@/api/users'
 import ProfileScreen from '@/app/(app)/(tabs)/profile'
+import { useProfileStats } from '@/features/profile/useProfileStats'
 import { initI18n } from '@/i18n'
 
 const mockMe = jest.fn()
@@ -23,6 +25,10 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 )
+const mockFlags = { fields: true, consultations: true }
+jest.mock('@/features/access/featureAccess', () => ({
+  isFeatureEnabled: (feature: 'fields' | 'consultations') => mockFlags[feature],
+}))
 jest.mock('@/store/settings', () => ({
   useSettings: (select: (s: { language: string }) => unknown) => select({ language: 'ru' }),
 }))
@@ -59,6 +65,8 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  mockFlags.fields = true
+  mockFlags.consultations = true
   mockMe.mockResolvedValue(ME)
   mockFields.mockResolvedValue([{ id: 'f1' }, { id: 'f2' }, { id: 'f3' }])
   mockConsultations.mockResolvedValue([{ id: 'c1' }, { id: 'c2' }])
@@ -106,24 +114,98 @@ describe('profile screen', () => {
   it('counts the fields, the diagnoses and the consultations under the card', async () => {
     await render(<ProfileScreen />)
 
-    expect(await screen.findByLabelText('fields: 3')).toBeTruthy()
-    expect(screen.getByLabelText('consultations: 2')).toBeTruthy()
-    expect(await screen.findByLabelText('diagnoses: 12')).toBeTruthy()
+    expect(await screen.findByLabelText('3 fields')).toBeTruthy()
+    expect(screen.getByLabelText('2 consultations')).toBeTruthy()
+    expect(await screen.findByLabelText('12 diagnoses')).toBeTruthy()
+  })
+
+  it('agrees the caption with the number', async () => {
+    mockFields.mockResolvedValue([{ id: 'f1' }])
+    mockConsultations.mockResolvedValue([{ id: 'c1' }])
+    mockDiagnoses.mockResolvedValue([{ id: 'd1' }])
+    await render(<ProfileScreen />)
+
+    expect(await screen.findByLabelText('1 field')).toBeTruthy()
+    expect(screen.getByLabelText('1 consultation')).toBeTruthy()
+    expect(await screen.findByLabelText('1 diagnosis')).toBeTruthy()
+  })
+
+  it('has the forms of the Russian captions for one, few and many', () => {
+    const ru = getFixedT('ru')
+    expect(ru('profile.stats.fields', { count: 1 })).toBe('поле')
+    expect(ru('profile.stats.fields', { count: 3 })).toBe('поля')
+    expect(ru('profile.stats.fields', { count: 5 })).toBe('полей')
+    expect(ru('profile.stats.consultations', { count: 21 })).toBe('консультация')
+    expect(ru('profile.stats.diagnoses', { count: 12 })).toBe('диагнозов')
   })
 
   it('marks the number of diagnoses as a lower bound when the history goes on', async () => {
     mockDiagnoses.mockResolvedValue(Array.from({ length: 20 }, (_, n) => ({ id: `d${n}` })))
     await render(<ProfileScreen />)
 
-    expect(await screen.findByLabelText('diagnoses: 20+')).toBeTruthy()
+    expect(await screen.findByLabelText('20+ diagnoses')).toBeTruthy()
   })
 
-  it('shows a dash for a number that cannot be read and keeps the others', async () => {
+  it('marks the consultations as a lower bound on a full page', async () => {
+    mockConsultations.mockResolvedValue(Array.from({ length: 50 }, (_, n) => ({ id: `c${n}` })))
+    await render(<ProfileScreen />)
+
+    expect(await screen.findByLabelText('50+ consultations')).toBeTruthy()
+  })
+
+  it('shows a dash and "no data" for a number that cannot be read and keeps the others', async () => {
     mockFields.mockRejectedValue(new NetworkError())
     await render(<ProfileScreen />)
 
-    expect(await screen.findByLabelText('consultations: 2')).toBeTruthy()
-    expect(screen.getByLabelText('fields: –')).toBeTruthy()
+    expect(await screen.findByLabelText('2 consultations')).toBeTruthy()
+    expect(screen.getByLabelText('fields: no data')).toBeTruthy()
+    expect(screen.getByText('–')).toBeTruthy()
+  })
+
+  it('does the same for the consultations and the history', async () => {
+    mockConsultations.mockRejectedValue(new Error('boom'))
+    mockDiagnoses.mockRejectedValue(new Error('boom'))
+    await render(<ProfileScreen />)
+
+    expect(await screen.findByLabelText('3 fields')).toBeTruthy()
+    expect(screen.getByLabelText('consultations: no data')).toBeTruthy()
+    expect(screen.getByLabelText('diagnoses: no data')).toBeTruthy()
+  })
+
+  it('keeps the newer answer when the tab is focused twice and the first answer comes late', async () => {
+    let late: (list: unknown[]) => void = () => undefined
+    mockFields.mockImplementationOnce(() => new Promise((resolve) => (late = resolve)))
+    mockFields.mockResolvedValueOnce([{ id: 'f1' }, { id: 'f2' }, { id: 'f3' }])
+    const { result } = await renderHook(() => useProfileStats())
+    // the tab is focused twice: the second read answers before the first
+    await act(async () => {
+      result.current.load()
+      result.current.load()
+    })
+    await waitFor(() => expect(result.current.stats.fields).toEqual({ count: 3, more: false }))
+
+    await act(async () => late([{ id: 'old' }]))
+
+    expect(result.current.stats.fields).toEqual({ count: 3, more: false })
+  })
+
+  it('hides "My fields", its counter and its request when the fields are off', async () => {
+    mockFlags.fields = false
+    await render(<ProfileScreen />)
+    await screen.findByLabelText('2 consultations')
+
+    expect(screen.queryByRole('button', { name: 'My fields' })).toBeNull()
+    expect(screen.queryByLabelText(/field/)).toBeNull()
+    expect(mockFields).not.toHaveBeenCalled()
+  })
+
+  it('hides the counter and the request of the consultations when they are off', async () => {
+    mockFlags.consultations = false
+    await render(<ProfileScreen />)
+    await screen.findByLabelText('3 fields')
+
+    expect(screen.queryByLabelText(/consultation/)).toBeNull()
+    expect(mockConsultations).not.toHaveBeenCalled()
   })
 
   it('signs out', async () => {
