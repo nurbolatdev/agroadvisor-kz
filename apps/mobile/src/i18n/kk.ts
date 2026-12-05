@@ -776,7 +776,8 @@ export const kk: Translation = {
       offline: 'Сервермен байланыс жоқ. Интернетті тексеріңіз',
       server: 'Сервер жауап бермеді. Қайталап көріңіз',
     },
-    version: 'Нұсқа {{version}}',
+    // kk: on review (#88)
+    stats: { fields: 'алқап', diagnoses: 'диагноз', consultations: 'кеңес' },
     roles: { farmer: 'Фермер', agrochemist: 'Агрохимик', admin: 'Әкімші' },
   },
   agrochemist: {

@@ -785,7 +785,7 @@ export const ru = {
       offline: 'Нет связи с сервером. Проверьте интернет',
       server: 'Сервер не ответил. Попробуйте ещё раз',
     },
-    version: 'Версия {{version}}',
+    stats: { fields: 'поля', diagnoses: 'диагнозов', consultations: 'консультации' },
     roles: { farmer: 'Фермер', agrochemist: 'Агрохимик', admin: 'Администратор' },
   },
   // the check of an agrochemist and the documents sent for it (screens 03a, 03b, 21a, 22a-22c)

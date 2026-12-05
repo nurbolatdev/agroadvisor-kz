@@ -775,7 +775,7 @@ export const en: Translation = {
       offline: 'No connection to the server. Check the internet',
       server: 'The server did not answer. Try again',
     },
-    version: 'Version {{version}}',
+    stats: { fields: 'fields', diagnoses: 'diagnoses', consultations: 'consultations' },
     roles: { farmer: 'Farmer', agrochemist: 'Agrochemist', admin: 'Administrator' },
   },
   agrochemist: {

@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router'
-import { Globe, History, LogOut } from 'lucide-react-native'
+import { Bell, Globe, LogOut, Sprout } from 'lucide-react-native'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
@@ -7,17 +7,19 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
 import { AppText, ErrorState, Screen } from '@/components/ui'
 import { hasAgrochemistRole } from '@/features/access/roles'
 import { AgrochemistProfile } from '@/features/agrochemist/cabinet/AgrochemistProfile'
-import { appVersion } from '@/features/profile/appVersion'
 import { MenuRow } from '@/features/profile/MenuRow'
+import { StatsRow } from '@/features/profile/StatsRow'
 import { UserCard } from '@/features/profile/UserCard'
+import { useProfileStats } from '@/features/profile/useProfileStats'
 import { useProfile, useSession } from '@/services'
 import { useSettings } from '@/store/settings'
 import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
-// The profile tab (screen 21): who is signed in, the language, the history, sign out, the version of the app.
-// Only what exists is here; the frame also has counters, notifications, "My fields" and "Help", which come
-// with their sections. The profile is asked for when the tab opens; when it cannot be loaded, the rest of
-// the screen still works, so a person can still change the language or sign out.
+// The profile tab (screen 21): who is signed in, the counters, the language, notifications, "My fields",
+// sign out. The frame also has a switch on "Notifications" and a "Help" row: the server has no settings of
+// notifications and the app has no help section yet, so the row opens the list of notifications and "Help"
+// is left out. The profile is asked for when the tab opens; when it cannot be loaded, the rest of the
+// screen still works, so a person can still change the language or sign out.
 export default function ProfileScreen() {
   const roles = useProfile((s) => s.roles)
   // An agrochemist has his own profile (frame 21a); the tabs wait for the roles, so they are known here
@@ -31,12 +33,13 @@ function FarmerProfile() {
   const { me, phase, error } = useProfile()
   const language = useSettings((s) => s.language)
   const logout = useSession((s) => s.logout)
-  const version = appVersion()
+  const { stats, load: loadStats } = useProfileStats()
 
   useFocusEffect(
     useCallback(() => {
       void useProfile.getState().load()
-    }, []),
+      loadStats()
+    }, [loadStats]),
   )
 
   return (
@@ -58,6 +61,10 @@ function FarmerProfile() {
         )}
       </View>
 
+      <View style={styles.block}>
+        <StatsRow stats={stats} />
+      </View>
+
       <View style={[styles.block, styles.menu]}>
         <MenuRow
           icon={Globe}
@@ -67,10 +74,12 @@ function FarmerProfile() {
         />
         <View style={styles.divider} />
         <MenuRow
-          icon={History}
-          label={t('history.title')}
-          onPress={() => router.push('/history')}
+          icon={Bell}
+          label={t('notifications.title')}
+          onPress={() => router.push('/notifications')}
         />
+        <View style={styles.divider} />
+        <MenuRow icon={Sprout} label={t('fields.title')} onPress={() => router.push('/fields')} />
       </View>
 
       <Pressable
@@ -84,12 +93,6 @@ function FarmerProfile() {
           {t('auth.signOut')}
         </AppText>
       </Pressable>
-
-      {version ? (
-        <AppText variant="caption" color={colors.textMuted} style={styles.version}>
-          {t('profile.version', { version })}
-        </AppText>
-      ) : null}
     </Screen>
   )
 }
@@ -117,5 +120,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   pressed: { opacity: 0.7 },
-  version: { marginTop: spacing.xl, textAlign: 'center' },
 })

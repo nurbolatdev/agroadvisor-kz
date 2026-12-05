@@ -8,7 +8,9 @@ import { initI18n } from '@/i18n'
 const mockMe = jest.fn()
 const mockPush = jest.fn()
 const mockLogout = jest.fn()
-let mockVersion: string | undefined = '0.1.0'
+const mockFields = jest.fn()
+const mockConsultations = jest.fn()
+const mockDiagnoses = jest.fn()
 
 jest.mock('expo-router', () => {
   const react = require('react')
@@ -21,28 +23,27 @@ jest.mock(
   'react-native-safe-area-context',
   () => require('react-native-safe-area-context/jest/mock').default,
 )
-jest.mock('expo-constants', () => ({
-  __esModule: true,
-  default: {
-    get expoConfig() {
-      return { version: mockVersion }
-    },
-  },
-}))
 jest.mock('@/store/settings', () => ({
   useSettings: (select: (s: { language: string }) => unknown) => select({ language: 'ru' }),
 }))
 jest.mock('@/services', () => {
   const { createProfileStore } = require('@/store/profile')
+  const { createHistoryStore } = require('@/store/history')
   return {
     // looked up at call time: this factory runs when the screen is imported, before `mockMe` exists
     useProfile: createProfileStore({ api: { me: (...args: unknown[]) => mockMe(...args) } }),
+    useHistory: createHistoryStore({
+      api: { list: (...args: unknown[]) => mockDiagnoses(...args) },
+      pageSize: 20,
+    }),
+    fieldsApi: { list: (...args: unknown[]) => mockFields(...args) },
+    consultationsApi: { list: (...args: unknown[]) => mockConsultations(...args) },
     useSession: (select: (s: object) => unknown) => select({ logout: () => mockLogout() }),
   }
 })
 
 // eslint-disable-next-line import/first
-import { useProfile } from '@/services'
+import { useHistory, useProfile } from '@/services'
 
 const ME: Me = {
   id: 'u1',
@@ -58,9 +59,12 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
-  mockVersion = '0.1.0'
   mockMe.mockResolvedValue(ME)
+  mockFields.mockResolvedValue([{ id: 'f1' }, { id: 'f2' }, { id: 'f3' }])
+  mockConsultations.mockResolvedValue([{ id: 'c1' }, { id: 'c2' }])
+  mockDiagnoses.mockResolvedValue(Array.from({ length: 12 }, (_, n) => ({ id: `d${n}` })))
   useProfile.getState().reset()
+  useHistory.getState().reset()
 })
 
 describe('profile screen', () => {
@@ -89,12 +93,37 @@ describe('profile screen', () => {
     expect(mockPush).toHaveBeenCalledWith('/settings/language')
   })
 
-  it('has the history of diagnoses', async () => {
+  it('opens the notifications and the fields from the menu', async () => {
     await render(<ProfileScreen />)
 
-    await fireEvent.press(screen.getByRole('button', { name: 'History' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'Notifications' }))
+    await fireEvent.press(screen.getByRole('button', { name: 'My fields' }))
 
-    expect(mockPush).toHaveBeenCalledWith('/history')
+    expect(mockPush).toHaveBeenNthCalledWith(1, '/notifications')
+    expect(mockPush).toHaveBeenNthCalledWith(2, '/fields')
+  })
+
+  it('counts the fields, the diagnoses and the consultations under the card', async () => {
+    await render(<ProfileScreen />)
+
+    expect(await screen.findByLabelText('fields: 3')).toBeTruthy()
+    expect(screen.getByLabelText('consultations: 2')).toBeTruthy()
+    expect(await screen.findByLabelText('diagnoses: 12')).toBeTruthy()
+  })
+
+  it('marks the number of diagnoses as a lower bound when the history goes on', async () => {
+    mockDiagnoses.mockResolvedValue(Array.from({ length: 20 }, (_, n) => ({ id: `d${n}` })))
+    await render(<ProfileScreen />)
+
+    expect(await screen.findByLabelText('diagnoses: 20+')).toBeTruthy()
+  })
+
+  it('shows a dash for a number that cannot be read and keeps the others', async () => {
+    mockFields.mockRejectedValue(new NetworkError())
+    await render(<ProfileScreen />)
+
+    expect(await screen.findByLabelText('consultations: 2')).toBeTruthy()
+    expect(screen.getByLabelText('fields: –')).toBeTruthy()
   })
 
   it('signs out', async () => {
@@ -105,24 +134,11 @@ describe('profile screen', () => {
     expect(mockLogout).toHaveBeenCalledTimes(1)
   })
 
-  it('shows the version of the app', async () => {
-    await render(<ProfileScreen />)
-
-    expect(screen.getByText('Version 0.1.0')).toBeTruthy()
-  })
-
-  it('shows no version line when the version is not known', async () => {
-    mockVersion = undefined
-    await render(<ProfileScreen />)
-
-    expect(screen.queryByText(/^Version/)).toBeNull()
-  })
-
-  it('has no line for the version of the model and no stubs of sections that are not built', async () => {
+  it('has no version line, no history row and no stub for the help that is not built', async () => {
     await render(<ProfileScreen />)
     await screen.findByText('Ерлан Абенов')
 
-    for (const text of [/model/i, /notifications/i, /my fields/i, /help/i, /consultations/i]) {
+    for (const text of [/^Version/, /^History$/, /help/i]) {
       expect(screen.queryByText(text)).toBeNull()
     }
   })
