@@ -791,6 +791,8 @@ export const kk: Translation = {
       consultations_many: 'кеңес',
       consultations_other: 'кеңес',
       noData: 'дерек жоқ',
+      loading: 'жүктелуде',
+      moreThan: 'кемінде {{count}}',
     },
     roles: { farmer: 'Фермер', agrochemist: 'Агрохимик', admin: 'Әкімші' },
   },

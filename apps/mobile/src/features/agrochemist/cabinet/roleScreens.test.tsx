@@ -54,7 +54,7 @@ jest.mock('@/features/history/useDiseaseNames', () => ({ useDiseaseNames: () => 
 // the counters of the profile have their own tests (profileScreen.test.tsx)
 jest.mock('@/features/profile/useProfileStats', () => ({
   useProfileStats: () => ({
-    stats: { fields: null, diagnoses: null, consultations: null },
+    stats: { fields: 'loading', diagnoses: 'loading', consultations: 'loading' },
     load: jest.fn(),
   }),
 }))

@@ -789,6 +789,8 @@ export const en: Translation = {
       consultations_many: 'consultations',
       consultations_other: 'consultations',
       noData: 'no data',
+      loading: 'loading',
+      moreThan: 'more than {{count}}',
     },
     roles: { farmer: 'Farmer', agrochemist: 'Agrochemist', admin: 'Administrator' },
   },

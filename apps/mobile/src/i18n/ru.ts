@@ -799,6 +799,8 @@ export const ru = {
       consultations_many: 'консультаций',
       consultations_other: 'консультации',
       noData: 'нет данных',
+      loading: 'загрузка',
+      moreThan: 'более {{count}}',
     },
     roles: { farmer: 'Фермер', agrochemist: 'Агрохимик', admin: 'Администратор' },
   },

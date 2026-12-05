@@ -143,14 +143,66 @@ describe('profile screen', () => {
     mockDiagnoses.mockResolvedValue(Array.from({ length: 20 }, (_, n) => ({ id: `d${n}` })))
     await render(<ProfileScreen />)
 
-    expect(await screen.findByLabelText('20+ diagnoses')).toBeTruthy()
+    // seen as "20+", heard as a lower bound
+    expect(await screen.findByLabelText('more than 20 diagnoses')).toBeTruthy()
+    expect(screen.getByText('20+')).toBeTruthy()
   })
 
   it('marks the consultations as a lower bound on a full page', async () => {
     mockConsultations.mockResolvedValue(Array.from({ length: 50 }, (_, n) => ({ id: `c${n}` })))
     await render(<ProfileScreen />)
 
-    expect(await screen.findByLabelText('50+ consultations')).toBeTruthy()
+    expect(await screen.findByLabelText('more than 50 consultations')).toBeTruthy()
+  })
+
+  it('uses the plural noun for a lower bound whatever the number ends with', async () => {
+    // 21 would be "диагноз" in Russian as a plain number; "more than 21" takes the plural
+    mockDiagnoses.mockResolvedValue(Array.from({ length: 21 }, (_, n) => ({ id: `d${n}` })))
+    mockConsultations.mockResolvedValue(Array.from({ length: 50 }, (_, n) => ({ id: `c${n}` })))
+    await render(<ProfileScreen />)
+
+    expect(await screen.findByLabelText('more than 21 diagnoses')).toBeTruthy()
+    expect(await screen.findByLabelText('more than 50 consultations')).toBeTruthy()
+    // in Russian the caption is the genitive plural next to "21+" and "50+"
+    const ru = getFixedT('ru')
+    expect(ru('profile.stats.diagnoses', { count: 0 })).toBe('диагнозов')
+    expect(ru('profile.stats.consultations', { count: 0 })).toBe('консультаций')
+    expect(ru('profile.stats.moreThan', { count: 21 })).toBe('более 21')
+    expect(getFixedT('kk')('profile.stats.moreThan', { count: 50 })).toBe('кемінде 50')
+  })
+
+  it('shows a neutral placeholder with the name while the first read is under way, not "no data"', async () => {
+    mockFields.mockReturnValue(new Promise(() => undefined))
+    mockConsultations.mockReturnValue(new Promise(() => undefined))
+    mockDiagnoses.mockReturnValue(new Promise(() => undefined))
+    await render(<ProfileScreen />)
+
+    expect(screen.getByLabelText('fields: loading')).toBeTruthy()
+    expect(screen.getByLabelText('consultations: loading')).toBeTruthy()
+    expect(screen.getByLabelText('diagnoses: loading')).toBeTruthy()
+    expect(screen.getAllByText('…')).toHaveLength(3)
+    expect(screen.queryByText('no data')).toBeNull()
+  })
+
+  it('keeps the number that is known when a later read fails', async () => {
+    const { result } = await renderHook(() => useProfileStats())
+    await act(async () => result.current.load())
+    await waitFor(() => expect(result.current.stats.fields).toEqual({ count: 3, more: false }))
+
+    mockFields.mockRejectedValue(new NetworkError())
+    mockConsultations.mockRejectedValue(new NetworkError())
+    await act(async () => result.current.load())
+
+    expect(result.current.stats.fields).toEqual({ count: 3, more: false })
+    expect(result.current.stats.consultations).toEqual({ count: 2, more: false })
+  })
+
+  it('says "failed" only when there never was a number', async () => {
+    mockFields.mockRejectedValue(new NetworkError())
+    const { result } = await renderHook(() => useProfileStats())
+    await act(async () => result.current.load())
+
+    expect(result.current.stats.fields).toBe('failed')
   })
 
   it('shows a dash and "no data" for a number that cannot be read and keeps the others', async () => {
