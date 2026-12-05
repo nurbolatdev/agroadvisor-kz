@@ -11,6 +11,10 @@ const mockMe = { fullName: 'Aigul Sarsenova', roles: ['agrochemist'], phone: '+7
 
 // the bell has its own tests (features/notifications)
 jest.mock('@/features/notifications/NotificationsBell', () => ({ NotificationsBell: () => null }))
+// the cards of the requests read the reference of diseases, which needs the settings store (MMKV)
+jest.mock('@/features/diseases/useDiseaseDetail', () => ({
+  useDiseaseDetail: () => ({ state: { status: 'loading' } }),
+}))
 jest.mock('expo-router', () => {
   const react = require('react')
   return {

@@ -4,6 +4,8 @@ import type { Me } from '@/api/users'
 import { createHistoryStore } from '@/store/history'
 import { createProfileStore } from '@/store/profile'
 
+import { createDiagnosisCache } from '@/features/requests/diagnosisCache'
+
 import { createRolesCache } from './rolesCache'
 import { onUserChange } from './userChange'
 
@@ -22,6 +24,7 @@ function fakes() {
         load: async () => void calls.push('loadProfile'),
       },
       verification: { reset: () => void calls.push('resetVerification') },
+      requestDiagnoses: { reset: () => void calls.push('resetRequestDiagnoses') },
     },
   }
 }
@@ -45,6 +48,7 @@ describe('a change of the user', () => {
       'resetHistory',
       'resetProfile',
       'resetVerification',
+      'resetRequestDiagnoses',
       'restore',
     ])
   })
@@ -59,6 +63,7 @@ describe('a change of the user', () => {
       'resetHistory',
       'resetProfile',
       'resetVerification',
+      'resetRequestDiagnoses',
       'restore',
       'loadProfile',
     ])
@@ -111,6 +116,17 @@ describe('a change of the user', () => {
     })
     await offline.getState().load()
     expect(offline.getState()).toMatchObject({ roles: ['agrochemist'], phase: 'failed' })
+  })
+
+  it('forgets the diagnoses read for the request cards when the agrochemist signs out', async () => {
+    const cache = createDiagnosisCache(async (id) => ({ id }) as DiagnosisResult)
+    await cache.load('c1')
+    expect(cache.peek('c1')).not.toBeNull()
+    const { stores } = fakes()
+
+    onUserChange({ userId: null }, { userId: 'a' }, { ...stores, requestDiagnoses: cache })
+
+    expect(cache.peek('c1')).toBeNull()
   })
 
   it('drops a history request that was on its way when the farmer signed out', async () => {
