@@ -4,6 +4,8 @@ import type { ChatMessage, Consultation } from '@/api/consultations'
 import { ApiError, NetworkError } from '@/api/errors'
 import { initI18n } from '@/i18n'
 
+import { requestDiagnoses } from '@/services'
+
 import { decideProblemOf } from './useRequest'
 import { RequestScreen } from './RequestScreen'
 import { RequestsList } from './RequestsList'
@@ -34,6 +36,9 @@ jest.mock(
   () => require('react-native-safe-area-context/jest/mock').default,
 )
 jest.mock('@/services', () => ({
+  requestDiagnoses: jest
+    .requireActual('./diagnosisCache')
+    .createDiagnosisCache((id: string) => mockApi.diagnosis(id)),
   consultationsApi: {
     list: (...a: unknown[]) => mockApi.list(...a),
     get: (...a: unknown[]) => mockApi.get(...a),
@@ -108,6 +113,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks()
+  requestDiagnoses.reset()
   mockDisease = { status: 'loading' }
   mockRoles = ['agrochemist']
   mockApi.list.mockResolvedValue([request()])
@@ -155,6 +161,21 @@ describe('requests list', () => {
     // no disease is named and no confidence is told for an answer that names none
     expect(screen.queryByText('Late blight')).toBeNull()
     expect(screen.getByText('Tomato')).toBeTruthy()
+  })
+
+  it("tells only the time under the farmer's name on a card without a diagnosis", async () => {
+    const createdAt = new Date(Date.now() - 5 * 60_000 - 5_000).toISOString()
+    mockApi.list.mockResolvedValue([request({ createdAt })])
+    await render(<RequestsList />)
+
+    expect(await screen.findByText('5 min ago')).toBeTruthy()
+    expect(screen.queryByText(/Erlan A\./)).toBeNull()
+  })
+
+  it('reads "New" in the label of the card', async () => {
+    await render(<RequestsList />)
+
+    expect(await screen.findByLabelText(/, New, Spots appeared 3 days ago$/)).toBeTruthy()
   })
 
   it('puts the name of the disease first in the label of the card', async () => {
@@ -344,6 +365,8 @@ describe('request screen', () => {
     await render(<RequestScreen />)
 
     expect(await screen.findAllByText('Disease detected')).toHaveLength(2)
+    expect(screen.getByLabelText('Diagnosis photo')).toBeTruthy()
+    expect(screen.getAllByRole('header').length).toBeGreaterThan(0)
     expect(screen.queryByText('tomato__late_blight')).toBeNull()
   })
 

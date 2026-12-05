@@ -738,6 +738,7 @@ export const kk: Translation = {
     agoHours: '{{count}} сағ бұрын',
     aiConfidence: 'ЖИ сенімділігі {{percent}}%',
     cropAndRegion: 'Дақыл және өңір',
+    photo: 'Диагноз суреті',
     chip: {
       disease: 'Ауру табылды',
       healthy: 'Өсімдік сау',

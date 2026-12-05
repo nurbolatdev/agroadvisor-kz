@@ -744,6 +744,7 @@ export const ru = {
     agoHours: '{{count}} ч назад',
     aiConfidence: 'уверенность ИИ {{percent}}%',
     cropAndRegion: 'Культура и регион',
+    photo: 'Фото диагноза',
     chip: {
       disease: 'Обнаружена болезнь',
       healthy: 'Растение здорово',

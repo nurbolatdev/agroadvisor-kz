@@ -9,6 +9,8 @@ type Stores = {
   profile: { reset: () => void; load: () => Promise<void> }
   // the check of an agrochemist and its documents
   verification: { reset: () => void }
+  // the diagnoses read for the cards of the requests of an agrochemist
+  requestDiagnoses: { reset: () => void }
 }
 
 // Another farmer may sign in on the same phone. When the user changes (a sign-out or another sign-in),
@@ -22,6 +24,7 @@ export function onUserChange(state: Session, previous: Session, stores: Stores):
     stores.history.reset()
     stores.profile.reset()
     stores.verification.reset()
+    stores.requestDiagnoses.reset()
   }
   stores.diagnosis.restore()
   // A sign-in or a registration is online, so the profile is asked for at once: its answer saves the roles

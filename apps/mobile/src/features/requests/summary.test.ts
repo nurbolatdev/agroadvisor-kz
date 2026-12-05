@@ -10,6 +10,11 @@ describe('shortName', () => {
     expect(shortName('  erlan   abenov  ')).toBe('erlan A.')
   })
 
+  it('does not cut a surrogate pair and capitalises the Kazakh letters', () => {
+    expect(shortName('Erlan 😀benov')).toBe('Erlan 😀.')
+    expect(shortName('Ержан ә')).toBe('Ержан Ә.')
+  })
+
   it('keeps a single word and survives an empty name', () => {
     expect(shortName('Erlan')).toBe('Erlan')
     expect(shortName('   ')).toBe('')

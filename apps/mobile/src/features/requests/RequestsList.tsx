@@ -165,13 +165,16 @@ function CardView({
     const label = chatTimeLabel(item.createdAt, now, i18n.language)
     when = label.kind === 'yesterday' ? t('chats.yesterday') : label.value
   }
-  const farmer = `${shortName(item.farmer.fullName)} · ${when}`
+  // the farmer is the title of a card without a diagnosis, so the line under it tells only the time
+  const farmer = [hasPhoto ? shortName(item.farmer.fullName) : '', when].filter(Boolean).join(' · ')
   const text = item.lastMessage?.text?.trim()
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[headline, aiLine, farmer, text].filter(Boolean).join(', ')}
+      accessibilityLabel={[headline, aiLine, farmer, t('requests.new'), text]
+        .filter(Boolean)
+        .join(', ')}
       onPress={onOpen}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >

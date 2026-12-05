@@ -5,7 +5,8 @@ import { toHistoryRow, type HistoryRowModel } from '@/features/history/historyRo
 export function shortName(fullName: string): string {
   const [first, second] = fullName.trim().split(/\s+/)
   if (!first) return ''
-  return second ? `${first} ${second.charAt(0).toUpperCase()}.` : first
+  // by code points, so a letter outside the basic plane is not cut in half
+  return second ? `${first} ${Array.from(second)[0]?.toUpperCase()}.` : first
 }
 
 export type Ago =

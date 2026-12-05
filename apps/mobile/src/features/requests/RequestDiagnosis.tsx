@@ -20,7 +20,11 @@ export function RequestDiagnosis({ consultationId, diagnosis }: Props) {
 
   return (
     <View style={styles.block}>
-      <RequestPhoto consultationId={consultationId} style={styles.photo} />
+      <RequestPhoto
+        consultationId={consultationId}
+        style={styles.photo}
+        label={t('requests.photo')}
+      />
       {chip.key === 'notIdentified' ? null : (
         <View style={styles.chip}>
           <Badge
@@ -40,7 +44,9 @@ export function RequestDiagnosis({ consultationId, diagnosis }: Props) {
         />
       ) : (
         <>
-          <AppText variant="h1">{t('requests.notIdentified')}</AppText>
+          <AppText variant="h1" accessibilityRole="header">
+            {t('requests.notIdentified')}
+          </AppText>
           {summary.confidencePercent === null ? null : (
             <AppText variant="small" color={colors.textMuted}>
               {t('requests.aiConfidence', { percent: summary.confidencePercent })}
@@ -74,7 +80,7 @@ function Named({
     .join(' · ')
   return (
     <>
-      <AppText variant="h1">
+      <AppText variant="h1" accessibilityRole="header">
         {disease?.name ?? t(healthy ? 'requests.chip.healthy' : 'requests.chip.disease')}
       </AppText>
       {line ? (

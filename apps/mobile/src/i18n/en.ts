@@ -737,6 +737,7 @@ export const en: Translation = {
     agoHours: '{{count}} h ago',
     aiConfidence: 'AI confidence {{percent}}%',
     cropAndRegion: 'Crop and region',
+    photo: 'Diagnosis photo',
     chip: {
       disease: 'Disease detected',
       healthy: 'Plant is healthy',
