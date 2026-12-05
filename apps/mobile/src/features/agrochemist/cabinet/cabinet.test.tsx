@@ -122,6 +122,11 @@ describe('requests tab (frames 22a, 22b, 22c)', () => {
     expect(screen.getByText('Profile published')).toBeTruthy()
     expect(screen.getByText('Available after the check')).toBeTruthy()
     expect(screen.queryByText('New requests')).toBeNull()
+    // the blurred stand-ins are decoration: screen readers skip them
+    expect(screen.getByTestId('requests-placeholders', { includeHiddenElements: true })).toHaveProp(
+      'importantForAccessibility',
+      'no-hide-descendants',
+    )
   })
 
   it('pending: "Check the status" reads the state again', async () => {
