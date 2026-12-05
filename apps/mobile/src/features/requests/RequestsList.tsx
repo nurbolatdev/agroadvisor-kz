@@ -88,6 +88,7 @@ export function RequestsList() {
           key={item.id}
           item={item}
           now={now}
+          stamp={state.items}
           onOpen={() => router.push({ pathname: '/request/[id]', params: { id: item.id } })}
         />
       ))}
@@ -95,29 +96,66 @@ export function RequestsList() {
   )
 }
 
-function RequestCard({ item, now, onOpen }: { item: Consultation; now: Date; onOpen: () => void }) {
-  const { t, i18n } = useTranslation()
-  const diagnosis = useRequestDiagnosis(item.id, Boolean(item.diagnosisId))
-  const summary = diagnosis ? summaryOf(diagnosis) : null
-  // only a confident answer names a disease; the name itself comes from the reference (DiseaseName)
-  const named = summary?.diseaseCode ?? null
-  const headline = summary && !named ? t('requests.notIdentified') : null
-  const crop = summary
-    ? isCrop(summary.crop)
-      ? t(`diagnosis.crops.${summary.crop}`)
-      : summary.crop
-    : null
-  const aiLine = summary
-    ? [
-        summary.confidencePercent === null
-          ? null
-          : t('requests.ai', { percent: summary.confidencePercent }),
-        crop,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : ''
+type CardProps = { item: Consultation; now: Date; onOpen: () => void; stamp?: unknown }
 
+// A request is drawn by what is known about its diagnosis. Without one (none attached, or it could not be
+// read) the farmer's name is the title; with one the title is the disease, or "not identified". A card never
+// shows the farmer's name twice.
+function RequestCard(props: CardProps) {
+  const { t } = useTranslation()
+  const { item } = props
+  const diagnosis = useRequestDiagnosis(item.id, Boolean(item.diagnosisId), props.stamp)
+  if (!diagnosis) {
+    return <CardView {...props} headline={item.farmer.fullName} aiLine="" hasPhoto={false} />
+  }
+  const summary = summaryOf(diagnosis)
+  const crop = isCrop(summary.crop) ? t(`diagnosis.crops.${summary.crop}`) : summary.crop
+  const aiLine = [
+    summary.confidencePercent === null
+      ? null
+      : t('requests.ai', { percent: summary.confidencePercent }),
+    crop,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  if (!summary.diseaseCode) {
+    return <CardView {...props} headline={t('requests.notIdentified')} aiLine={aiLine} hasPhoto />
+  }
+  return (
+    <NamedCard
+      {...props}
+      code={summary.diseaseCode}
+      healthy={summary.variant === 'healthy'}
+      aiLine={aiLine}
+    />
+  )
+}
+
+// The name of the disease comes from the reference, in the language of the app. Until it answers, or if it
+// cannot, the title says in a word what the AI found (never the code of the class, never the farmer).
+function NamedCard({
+  code,
+  healthy,
+  ...rest
+}: CardProps & { code: string; healthy: boolean; aiLine: string }) {
+  const { t } = useTranslation()
+  const { state } = useDiseaseDetail(code)
+  const headline =
+    state.status === 'ready'
+      ? state.detail.disease.name
+      : t(healthy ? 'requests.chip.healthy' : 'requests.chip.disease')
+  return <CardView {...rest} headline={headline} hasPhoto />
+}
+
+function CardView({
+  item,
+  now,
+  onOpen,
+  headline,
+  aiLine,
+  hasPhoto,
+}: CardProps & { headline: string; aiLine: string; hasPhoto: boolean }) {
+  const { t, i18n } = useTranslation()
   const ago = agoOf(item.createdAt, now)
   let when: string
   if (ago.kind === 'now') when = t('requests.agoNow')
@@ -138,15 +176,11 @@ function RequestCard({ item, now, onOpen }: { item: Consultation; now: Date; onO
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
       <View style={styles.top}>
-        {item.diagnosisId ? <RequestPhoto consultationId={item.id} style={styles.thumb} /> : null}
+        {hasPhoto ? <RequestPhoto consultationId={item.id} style={styles.thumb} /> : null}
         <View style={styles.info}>
-          {named ? (
-            <DiseaseName code={named} fallback={item.farmer.fullName} />
-          ) : (
-            <AppText variant="h2" numberOfLines={1}>
-              {headline ?? item.farmer.fullName}
-            </AppText>
-          )}
+          <AppText variant="h2" numberOfLines={1}>
+            {headline}
+          </AppText>
           {aiLine ? (
             <AppText variant="small" color={colors.textMuted} numberOfLines={1}>
               {aiLine}
@@ -164,16 +198,6 @@ function RequestCard({ item, now, onOpen }: { item: Consultation; now: Date; onO
         </AppText>
       ) : null}
     </Pressable>
-  )
-}
-
-// The name of the disease in the language of the app; until the reference answers, the farmer's name stands in
-function DiseaseName({ code, fallback }: { code: string; fallback: string }) {
-  const { state } = useDiseaseDetail(code)
-  return (
-    <AppText variant="h2" numberOfLines={1}>
-      {state.status === 'ready' ? state.detail.disease.name : fallback}
-    </AppText>
   )
 }
 

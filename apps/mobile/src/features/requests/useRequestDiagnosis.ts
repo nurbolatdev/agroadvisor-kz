@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { DiagnosisResult } from '@/api/diagnosis'
 import { consultationsApi } from '@/services'
@@ -9,22 +9,29 @@ import { consultationsApi } from '@/services'
 export function useRequestDiagnosis(
   consultationId: string,
   attached: boolean,
+  // changes whenever the list is read again (the tab is shown): a card whose diagnosis failed tries again
+  refresh?: unknown,
 ): DiagnosisResult | null {
   const [read, setRead] = useState<{ id: string; diagnosis: DiagnosisResult } | null>(null)
 
+  // the attached diagnosis does not change, so a card that has it does not ask again
+  const have = useRef<string | null>(null)
+
   useEffect(() => {
-    if (!attached) return
+    if (!attached || have.current === consultationId) return
     let cancelled = false
     consultationsApi.diagnosis(consultationId).then(
       (diagnosis) => {
-        if (!cancelled) setRead({ id: consultationId, diagnosis })
+        if (cancelled) return
+        have.current = consultationId
+        setRead({ id: consultationId, diagnosis })
       },
       () => undefined,
     )
     return () => {
       cancelled = true
     }
-  }, [consultationId, attached])
+  }, [consultationId, attached, refresh])
 
   return read?.id === consultationId ? read.diagnosis : null
 }
