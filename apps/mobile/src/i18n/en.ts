@@ -203,6 +203,7 @@ export const en: Translation = {
       diagnosisAdded: 'The photo and the model result are added',
       diagnosisFailed: 'Could not read the diagnosis. Go back and try again',
       crop: 'Crop',
+      chooseCrop: 'Choose a crop',
       region: 'Region',
       regionHint: 'The exact location of the field is not shown to other users',
       regionMissing: 'Set your region in the profile to ask a question',

@@ -68,12 +68,20 @@ describe('AskScreen', () => {
     expect(screen.queryByText('Пшеница')).toBeNull()
   })
 
-  it('has no diagnosis card without a diagnosis and leaves the crop free', async () => {
+  it('has no diagnosis card without a diagnosis and lets the crop be chosen from a list', async () => {
     await render(<AskScreen />)
     expect(screen.queryByTestId('ask-diagnosis')).toBeNull()
+    expect(screen.getByText('Алматинская обл.')).toBeTruthy()
+    // a closed box with a hint, the four crops appear under it on a tap
+    expect(screen.getByText('Выберите культуру')).toBeTruthy()
+    expect(screen.queryByText('Томат')).toBeNull()
+    await fireEvent.press(screen.getByLabelText('Культура'))
     expect(screen.getByText('Пшеница')).toBeTruthy()
     expect(screen.getByText('Томат')).toBeTruthy()
-    expect(screen.getByText('Алматинская обл.')).toBeTruthy()
+    await fireEvent.press(screen.getByText('Томат'))
+    // the list closes and the box shows the choice
+    expect(screen.queryByText('Пшеница')).toBeNull()
+    expect(screen.getByLabelText('Культура: Томат')).toBeTruthy()
   })
 
   it('shows the diagnosis and locks the crop it came with', async () => {
@@ -83,6 +91,8 @@ describe('AskScreen', () => {
     expect(await screen.findByText('Жёлтая ржавчина · 62%')).toBeTruthy()
     expect(screen.getByText('Фото и результат ИИ добавлены')).toBeTruthy()
     expect(screen.getByText('Пшеница')).toBeTruthy()
+    // the box of the crop of a diagnosis does not open: no list of other crops
+    await fireEvent.press(screen.getByLabelText('Культура: Пшеница'))
     expect(screen.queryByText('Томат')).toBeNull()
   })
 
@@ -97,6 +107,7 @@ describe('AskScreen', () => {
     mockMe = { regionId: null }
     await render(<AskScreen />)
     expect(screen.getByText('Укажите регион в профиле, чтобы задать вопрос')).toBeTruthy()
+    await fireEvent.press(screen.getByLabelText('Культура'))
     await fireEvent.press(screen.getByText('Пшеница'))
     await fireEvent.changeText(screen.getByLabelText('Заголовок'), 'Жёлтые полосы')
     await fireEvent.changeText(screen.getByLabelText('Описание'), 'Появились после жары')
@@ -107,6 +118,7 @@ describe('AskScreen', () => {
   it('publishes and opens the new question', async () => {
     mockAsk.mockResolvedValueOnce({ id: 'q9' })
     await render(<AskScreen />)
+    await fireEvent.press(screen.getByLabelText('Культура'))
     await fireEvent.press(screen.getByText('Пшеница'))
     await fireEvent.changeText(screen.getByLabelText('Заголовок'), 'Жёлтые полосы')
     await fireEvent.changeText(screen.getByLabelText('Описание'), 'Появились после жары')
@@ -125,6 +137,7 @@ describe('AskScreen', () => {
   it('says what went wrong and stays on the screen', async () => {
     mockAsk.mockRejectedValueOnce(new ApiError(429, 'rate_limited', 'slow down'))
     await render(<AskScreen />)
+    await fireEvent.press(screen.getByLabelText('Культура'))
     await fireEvent.press(screen.getByText('Пшеница'))
     await fireEvent.changeText(screen.getByLabelText('Заголовок'), 'Жёлтые полосы')
     await fireEvent.changeText(screen.getByLabelText('Описание'), 'Появились после жары')
