@@ -13,7 +13,6 @@ import {
   type Advice,
   type Day,
   type HourTone,
-  type Sky,
   adviceOf,
   clock,
   daysOf,

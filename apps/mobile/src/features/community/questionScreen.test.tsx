@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native'
 
 import type { Answer, Question } from '@/api/community'
-import type { DiagnosisResult } from '@/api/diagnosis'
 import { ApiError } from '@/api/errors'
 import { initI18n } from '@/i18n'
 

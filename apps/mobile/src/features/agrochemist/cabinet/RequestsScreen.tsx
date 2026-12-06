@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
 
 import type { VerificationView } from '@/api/agrochemist'
-import { AppText, Badge, Button, EmptyState, ErrorState, Screen } from '@/components/ui'
+import { AppText, Badge, Button, ErrorState, Screen } from '@/components/ui'
 import { hasAgrochemistRole } from '@/features/access/roles'
 import { NotificationsBell } from '@/features/notifications/NotificationsBell'
 import { RequestsList } from '@/features/requests/RequestsList'
