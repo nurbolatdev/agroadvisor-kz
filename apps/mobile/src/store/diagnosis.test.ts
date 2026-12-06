@@ -360,6 +360,61 @@ describe('diagnosis flow', () => {
       expect(useDiagnosis.getState().queued).toHaveLength(1)
     })
 
+    // an entry that failed with no network (first send and its automatic retry), then a request that hangs
+    function failedThenHanging() {
+      const signals: AbortSignal[] = []
+      let calls = 0
+      const api: DiagnosisApi = {
+        create: jest.fn((_pending, signal) => {
+          calls += 1
+          if (calls <= 2) return Promise.reject(new NetworkError())
+          return new Promise<DiagnosisResult>((_resolve, reject) => {
+            if (signal) signals.push(signal)
+            signal?.addEventListener('abort', () => reject(new NetworkError()))
+          })
+        }),
+      }
+      const memory = memoryQueue()
+      const useDiagnosis = createDiagnosisStore({
+        api,
+        prepare: async () => ({ uri: 'file:///p.jpg' }),
+        queue: memory.queue,
+      })
+      useDiagnosis.getState().selectCrop('tomato')
+      useDiagnosis.getState().setPhoto(PHOTO)
+      return { useDiagnosis, signals, ...memory }
+    }
+
+    it('keeps the entry when a retry of a failed request is cancelled: it is as it was before', async () => {
+      const { useDiagnosis, signals, files } = failedThenHanging()
+      await useDiagnosis.getState().analyze()
+      expect(useDiagnosis.getState().phase).toBe('failed')
+
+      const retrying = useDiagnosis.getState().retry()
+      await requested(signals)
+      useDiagnosis.getState().cancel()
+      await retrying
+
+      expect(signals[0]?.aborted).toBe(true)
+      expect(useDiagnosis.getState().queued).toHaveLength(1)
+      expect(files.size).toBe(1)
+      expect(useDiagnosis.getState().sendingKeys).toHaveLength(0)
+    })
+
+    it('keeps the entry when a send from the queue is cancelled', async () => {
+      const { useDiagnosis, signals, files } = failedThenHanging()
+      await useDiagnosis.getState().analyze()
+      const key = useDiagnosis.getState().queued[0].pending.key
+
+      const sending = useDiagnosis.getState().resend(key)
+      await requested(signals)
+      useDiagnosis.getState().cancel()
+      await sending
+
+      expect(useDiagnosis.getState().queued).toHaveLength(1)
+      expect(files.size).toBe(1)
+    })
+
     it('does not reject when the photo of the entry cannot be deleted', async () => {
       const { useDiagnosis, signals } = hanging((queue) => ({
         ...queue,
