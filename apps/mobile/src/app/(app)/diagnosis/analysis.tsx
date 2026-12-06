@@ -1,4 +1,4 @@
-import { Redirect, useRouter } from 'expo-router'
+import { Redirect, useNavigation, useRouter } from 'expo-router'
 import { Check, X } from 'lucide-react-native'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -33,6 +33,20 @@ export default function AnalysisScreen() {
   useEffect(() => {
     if (phase === 'idle') void analyze()
   }, [phase, analyze])
+
+  // The system Back button (Android) and the swipe (iOS) leave without the "Cancel" button: the work that
+  // is still going on is closed the same way. A screen that ends on its own (an answer, an error) is left
+  // alone, and so is the "Cancel" button, which has cancelled already. `removed` comes after the screen is
+  // gone, so the state is read from the store, not from this component; it may also come after the cleanup
+  // of this effect, so the listener is let go one microtask later (as the documentation of the event says).
+  const navigation = useNavigation()
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('removed', () => {
+      const { phase: now, cancel: stop } = useDiagnosis.getState()
+      if (now === 'preparing' || now === 'sending') stop()
+    })
+    return () => queueMicrotask(unsubscribe)
+  }, [navigation])
 
   // "Slow network" after a while in flight; the "Retry" button waits as long as the server asks
   const slow = useAfter(phase === 'sending', SLOW_AFTER_MS)
