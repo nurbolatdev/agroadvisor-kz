@@ -23,6 +23,8 @@ export type RequestOptions = {
   timeoutMs?: number
   // false for login, register and refresh: no token, no retry on 401
   auth?: boolean
+  // the caller can close the request with it; it ends as a NetworkError, like a lost connection
+  signal?: AbortSignal
 }
 
 type ProblemBody = {
@@ -71,6 +73,8 @@ export function createApiClient(options: ApiClientOptions) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? timeoutMs)
     const stop = () => clearTimeout(timer)
+    if (opts.signal?.aborted) controller.abort()
+    else opts.signal?.addEventListener('abort', () => controller.abort(), { once: true })
     try {
       const response = await fetchFn(`${options.baseUrl}${path}`, {
         method: opts.method ?? 'GET',
