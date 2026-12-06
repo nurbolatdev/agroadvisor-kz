@@ -72,9 +72,13 @@ export function createApiClient(options: ApiClientOptions) {
   async function send(path: string, opts: RequestOptions, token: string | null) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? timeoutMs)
-    const stop = () => clearTimeout(timer)
+    const onCallerAbort = () => controller.abort()
+    const stop = () => {
+      clearTimeout(timer)
+      opts.signal?.removeEventListener('abort', onCallerAbort)
+    }
     if (opts.signal?.aborted) controller.abort()
-    else opts.signal?.addEventListener('abort', () => controller.abort(), { once: true })
+    else opts.signal?.addEventListener('abort', onCallerAbort, { once: true })
     try {
       const response = await fetchFn(`${options.baseUrl}${path}`, {
         method: opts.method ?? 'GET',
@@ -118,6 +122,8 @@ export function createApiClient(options: ApiClientOptions) {
           // The first answer is thrown away, its body is never read. Without a new token it stays the answer,
           // and its body is read below under the same timer.
           exchange.drop()
+          // closed by the caller while the token was being renewed: nothing is sent again
+          if (opts.signal?.aborted) throw new NetworkError()
           exchange = await send(path, opts, fresh)
         }
       }

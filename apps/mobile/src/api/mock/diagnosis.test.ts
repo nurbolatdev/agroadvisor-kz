@@ -1,5 +1,7 @@
 import { createPending } from '@/features/diagnosis/pending'
 
+import { NetworkError } from '../errors'
+
 import { createMockDiagnosisApi } from './diagnosis'
 
 describe('mock diagnosis history', () => {
@@ -18,6 +20,18 @@ describe('mock diagnosis history', () => {
     expect((await api.list(0, 2)).map((d) => d.id)).toEqual([made[2].id, made[1].id])
     expect((await api.list(1, 2)).map((d) => d.id)).toEqual([made[0].id])
     expect(await api.list(2, 2)).toEqual([])
+  })
+
+  it('ends as a lost connection at once when the caller closes the request', async () => {
+    const api = createMockDiagnosisApi({ delayMs: 60_000 })
+    const caller = new AbortController()
+    const running = api
+      .create(createPending('tomato', 'file:///a.jpg'), caller.signal)
+      .catch((e: unknown) => e)
+
+    caller.abort()
+
+    expect(await running).toBeInstanceOf(NetworkError)
   })
 
   it('does not list a repeated key twice', async () => {

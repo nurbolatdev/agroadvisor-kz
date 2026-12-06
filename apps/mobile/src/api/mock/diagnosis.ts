@@ -1,7 +1,7 @@
 import type { PendingDiagnosis } from '@/features/diagnosis/pending'
 
 import type { DiagnosisApi, DiagnosisHistoryApi, DiagnosisResult } from '../diagnosis'
-import { ApiError } from '../errors'
+import { ApiError, NetworkError } from '../errors'
 
 type Options = {
   delayMs?: number
@@ -21,12 +21,25 @@ export function createMockDiagnosisApi({
   const made = new Map<string, DiagnosisResult>()
   const history: DiagnosisResult[] = [] // oldest first
   let count = 0
-  const wait = () => new Promise((resolve) => setTimeout(resolve, delayMs))
+  // like the real request, it ends as a lost connection when the caller closes it
+  const wait = (signal?: AbortSignal) =>
+    new Promise<void>((resolve, reject) => {
+      if (signal?.aborted) return reject(new NetworkError())
+      const timer = setTimeout(resolve, delayMs)
+      signal?.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timer)
+          reject(new NetworkError())
+        },
+        { once: true },
+      )
+    })
 
   return {
     lookup: (id) => history.find((d) => d.id === id),
-    create: async (pending: PendingDiagnosis) => {
-      await wait()
+    create: async (pending: PendingDiagnosis, signal?: AbortSignal) => {
+      await wait(signal)
       const existing = made.get(pending.key)
       if (existing) return existing
 
