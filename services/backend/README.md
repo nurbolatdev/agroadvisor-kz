@@ -11,13 +11,18 @@ Done:
 - Agrochemist verification: documents and the admin decision
 - Disease and crop reference, regions; admin editing of crops, diseases and treatments
 - Caching with Redis
+- Fields of a farmer and the farm economics calculator
+- Consultations and chat with agrochemists (REST plus WebSocket/STOMP)
+- Community: questions, answers, votes, reports, moderation, invitations of agrochemists
+- Agro shop directory and shop requests
+- Agro-weather from Open-Meteo
+- In-app notifications and push tokens
+- Admin statistics, AI quality, the disease map by region and outbreak alerts
 
-Planned (the package exists, there is no code yet):
+Not done yet:
 
-- Community: posts, answers, votes, moderation
-- Consultations and chat with agrochemists
-- Regional statistics, the disease map and analytics for the admin panel
-- Agro shop directory, push notifications and alerts
+- Delivery of push notifications (the sender only logs; the provider is not chosen)
+- A reverse proxy and a staging deployment
 
 ## Stack
 
@@ -154,7 +159,7 @@ Tests need Docker running: the `test` profile starts its own PostgreSQL + PostGI
 
 ## Modules
 
-A modular monolith: one application, one package per business area. Each module has the same layout where it needs it — `web` (controllers, DTOs), `service`, `repository`, `model`; planned modules hold only `package-info.java` — and other modules call only its `service` package.
+A modular monolith: one application, one package per business area. Each module has the same layout where it needs it — `web` (controllers, DTOs), `service`, `repository`, `model` — and other modules call only its `service` package.
 
 | Package `kz.agroadvisor.…` | Area | State |
 | --- | --- | --- |
@@ -163,13 +168,16 @@ A modular monolith: one application, one package per business area. Each module 
 | `users` | Profiles and roles | done |
 | `access` | Feature access checks — code asks "may this user use feature X", not "is this user an admin", so paid features can be added later | done (one `FREE` plan for everyone; per-user plans and daily limits planned) |
 | `catalog` | Crops, diseases, treatments, regions; codes match the AI class registry | done |
-| `diagnosis` | Photo storage, AI service call, diagnosis history | done |
+| `diagnosis` | Photo storage, AI service call, diagnosis history, reviews of a diagnosis, AI quality for the admin | done |
 | `verification` | Agrochemist document verification | done |
-| `community` | Questions, answers, votes, complaints | planned |
-| `consultations` | Farmer ↔ agrochemist consultations and chat | planned |
-| `shops` | Agro shop directory and farmer requests | planned |
-| `notifications` | Push notifications and alerts | planned |
-| `analytics` | Admin statistics and the disease map | planned |
+| `fields` | Fields of a farmer | done |
+| `calculations` | Farm economics per season | done |
+| `weather` | Forecast and spraying windows (Open-Meteo) | done |
+| `community` | Questions, answers, votes, reports, moderation | done |
+| `consultations` | Farmer ↔ agrochemist consultations and chat | done |
+| `shops` | Agro shop directory and farmer requests | done |
+| `notifications` | In-app feed and push tokens | done (push delivery is a logging stub) |
+| `analytics` | Admin statistics, the disease map and outbreak alerts | done |
 
 Database migrations live in `src/main/resources/db/migration`.
 

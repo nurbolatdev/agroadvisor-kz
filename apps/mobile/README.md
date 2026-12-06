@@ -13,18 +13,25 @@ Done (screens in `src/app`, logic in `src/features`):
 - Diagnosis history
 - Disease and pest reference (list with crop and type filters, card)
 - Profile and language settings
-- Agrochemist: registration with a diploma or certificate, verification status, documents, requests tab
-  (verification states only; the requests themselves come with consultations)
-- Russian, Kazakh and English interface
-
-Planned (stage 2, not started):
-
-- Farmer community: feed with crop, region and status filters, answers and votes, crop subscriptions
-- Regional disease map and outbreak alerts
+- Agrochemist: registration with a diploma or certificate, verification status, documents, cabinet with
+  requests and chats
+- Fields of a farmer, with a point on the map
+- Agrochemists list, profile, sending a diagnosis, chats with agrochemists
+- Farmer community: feed with filters, questions, answers and votes, crop subscriptions, reports
 - Agro-weather with spraying recommendations
 - Farm economics calculator (hectares and sotka)
-- Agrochemist consultations and chat
 - Nearest agro-shop with route in external navigators (2GIS, Yandex Maps)
+- Regional disease map (behind the `diseaseMap` flag, on by default)
+- Notifications screen
+- Russian, Kazakh and English interface
+
+Not done yet:
+
+- Push notifications (the backend accepts push tokens, but the app does not register for push yet and
+  delivery is not connected)
+- Checks on real iOS and Android devices for the later screens (fields, chats, community, maps, weather,
+  calculator)
+- Proofreading of the Kazakh texts
 
 ## Structure
 
@@ -34,7 +41,8 @@ src/
   api/          # HTTP client, types from the OpenAPI schema, calls per area, mock mode
   components/   # ui kit (Button, Input, GlassCard, Chip, Badge, ...) and navigation
   features/     # access (roles, feature access), auth, diagnosis, history, diseases, catalog,
-                #   agrochemist, profile, home, language
+                #   agrochemist, agrochemists, chats, requests, community, fields, shops, weather,
+                #   calculator, disease-map, notifications, profile, home, language
   i18n/         # ru.ts (source of keys), kk.ts, en.ts, i18next setup
   store/        # zustand stores: session, diagnosis, history, profile, verification, settings
   theme/        # design tokens: colors, spacing, typography, sizes

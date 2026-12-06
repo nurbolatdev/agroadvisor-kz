@@ -6,13 +6,14 @@ Status column: **done** — exists in the repository and runs; **in progress** �
 
 | Component | Responsibility | Technology | Status |
 | --- | --- | --- | --- |
-| Mobile app | Photo diagnosis, reference, registration and sign-in, agrochemist verification flow; community, disease map, agro-weather, farm calculator, agrochemist chat are planned | React Native (Expo), TypeScript | in progress |
-| Admin web | Sign-in of administrators, agrochemist verification and the disease reference (read-only) on the real API. Dashboard, AI quality, community, moderation, users, shops, settings and the sidebar counters still show demo data | React, TypeScript, Vite | in progress |
-| Backend | Auth and users, regions and disease reference, photo diagnosis, agrochemist verification. Community, consultations, notifications, shops and analytics are empty modules | Spring Boot, Maven | in progress |
+| Mobile app | Registration and sign-in, photo diagnosis, history, reference, fields, agrochemists and chats, requests, notifications, community, shops map, disease map, agro-weather, farm calculator, agrochemist cabinet. Push delivery is not connected; the later screens are not yet checked on devices | React Native (Expo), TypeScript | in progress |
+| Admin web | Sign-in, agrochemist verification, diseases, users, AI quality, shops, community moderation and statistics, complaints, invitations of agrochemists and the dashboard numbers on the real API. Only the funnel and time-to-first-advice charts still show demo data | React, TypeScript, Vite | in progress |
+| Backend | All modules listed under "Backend modules". Push delivery is a logging stub | Spring Boot, Maven | in progress |
 | AI service | Plant disease recognition from photo, photo quality check | Python, FastAPI, PyTorch | done |
 | PostgreSQL | Primary data storage (PostGIS image), schema in Flyway migrations | PostgreSQL | done |
-| Redis | Cache of reference data (regions, diseases) and request rate limits. Not used for sessions: the API is stateless (JWT) | Redis | done |
+| Redis | Caches (`catalog`, `regions`, `weather`, `disease-map`) and request rate limits. Not used for sessions: the API is stateless (JWT) | Redis | done |
 | Object storage | Diagnosis photos and agrochemist documents | SeaweedFS (S3 API) | done |
+| Weather source | Forecast for the agro-weather screen (ADR 0010) | Open-Meteo, HTTP | done |
 | Nginx | Reverse proxy, TLS termination | Nginx | planned (staging) |
 
 ## Data flow
@@ -37,7 +38,7 @@ Admin web ──┘                          │  ├────► Redis
 
 ### Administration
 
-Administrators sign in with a phone or e-mail and a password. The web keeps the access token in memory and the refresh token in the tab's `sessionStorage`. Applications of agrochemists are read and decided through `/api/admin/agrochemists/**`; the disease reference is read through `/api/diseases`. The backend also has endpoints to edit crops, diseases and treatments (`/api/admin/**`), which the web does not use yet. Every admin call is checked on the server.
+Administrators sign in with a phone or e-mail and a password. The web keeps the access token in memory and the refresh token in the tab's `sessionStorage`. Applications of agrochemists are read and decided through `/api/admin/agrochemists/**`; the other pages use `/api/admin/**` (users, AI quality, shops, community moderation, dashboard) and the disease reference `/api/diseases`. The endpoints that edit crops, diseases and treatments exist, but the web does not use them yet. Every admin call is checked on the server.
 
 ## Backend modules
 
@@ -45,26 +46,29 @@ One package per module under `kz.agroadvisor`. The intended layout, written in e
 
 | Module | State |
 | --- | --- |
-| `auth`, `users` | done: registration, sign-in, refresh-token rotation with a reuse window (ADR 0003), roles, rate limits, first administrator from the environment |
+| `auth`, `users` | done: registration, sign-in, refresh-token rotation with a reuse window (ADR 0003), roles, rate limits, first administrator from the environment, admin user management |
 | `catalog` | done: crops, diseases, treatments, regions; admin editing endpoints |
-| `diagnosis` | done: see the flow above |
+| `diagnosis` | done: see the flow above, plus the agrochemist's and the admin's review of a diagnosis and the AI quality statistics for the admin |
 | `verification` | done: agrochemist documents and the admin decision |
 | `access` | feature-access layer, minimal |
 | `common` | shared pieces: errors, cache, rate limiting, configuration checks, image handling |
-| `community` | done in part: questions, answers, votes, the best answer, crop subscriptions (reports and moderation follow) |
-| `consultations` | done: requests, chat messages and photos, WebSocket updates |
-| `notifications` | done: in-app notifications (push delivery is a stub) |
-| `shops` | done: shops of the map and shop requests |
-| `analytics` | empty |
+| `fields` | done: the farmer's fields (crop, area, point on the map) |
+| `consultations` | done: requests, chat messages and photos, WebSocket/STOMP updates (ADR 0009: in-memory broker, one instance) |
+| `notifications` | done: in-app feed and push tokens; push delivery is a logging stub |
+| `community` | done: questions, answers, votes, best answer, crop subscriptions, reports, moderation, agrochemist invitations (ADR 0012) |
+| `shops` | done: shops of the map and shop requests (ADR 0011) |
+| `weather` | done: forecast and spraying windows from Open-Meteo, cached in Redis (ADR 0010) |
+| `calculations` | done: farm economics per season |
+| `analytics` | done: dashboard numbers, community statistics, the disease map by region and outbreak alerts with an hourly job (ADR 0014, proposed) |
 
 ## File storage
 
-Photos of plants and agrochemist documents (diplomas, certificates) are kept in an S3-compatible storage (SeaweedFS), in one bucket, under separate key prefixes (`diagnoses/` and `agrochemist-documents/`); the database stores only object keys. The bucket is private: it has no public read policy, and nothing hands out public or presigned links to its objects. Only the backend reads and writes it, and every read goes through a backend endpoint that checks who is asking (the owner of a diagnosis, or an admin for a document under review). A file is therefore never reachable by knowing or guessing its URL. If a separate bucket is needed later (for example for documents), it is configured with `app.documents.bucket`.
+Photos of plants, consultation photos, community photos and agrochemist documents (diplomas, certificates) are kept in an S3-compatible storage (SeaweedFS), in one bucket, under separate key prefixes (`diagnoses/`, `consultations/`, `community/` and `agrochemist-documents/`); the database stores only object keys. The bucket is private: it has no public read policy, and nothing hands out public or presigned links to its objects. Only the backend reads and writes it, and every read goes through a backend endpoint that checks who is asking for its own area (the owner of a diagnosis, the participants of a consultation, the visibility rules of the community, or an admin for a document under review). A file is therefore never reachable by knowing or guessing its URL. If a separate bucket is needed later (for example for documents), it is configured with `app.documents.bucket`.
 
 ## Roles
 
 - **Farmer** — diagnosis, community, map, weather, calculator.
-- **Agrochemist** — registers with a diploma or certificate, visible after admin verification, answers consultations. Registration gives a person exactly one of farmer or agrochemist; a database-level rule that keeps them exclusive is pending (issue #99).
+- **Agrochemist** — registers with a diploma or certificate, visible after admin verification, answers consultations. Registration gives a person exactly one of farmer or agrochemist; the database enforces this (migration V17).
 - **Admin** — moderation, verification, reference data, analytics. Cannot be chosen at registration; the first one is created at startup from the environment.
 
 ## Extensibility
