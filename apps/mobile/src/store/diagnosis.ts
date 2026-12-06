@@ -70,10 +70,10 @@ type DiagnosisState = {
   // throws an entry of the queue away together with its photo
   discard: (key: string) => void
   // "Cancel" on the analysis screen: the flow starts over like `reset`, and the request in flight is closed,
-  // its entry leaves the queue with its photo. A request that is not in flight (it failed, for example the
-  // offline card) leaves its entry in the queue: that photo is kept on purpose, to be sent later. If the
-  // server had already made the diagnosis it is in the history; an answer that came before the request was
-  // closed is kept as an answer.
+  // the entry of a fresh analysis leaves the queue with its photo. An entry that was sent before and failed
+  // (the offline card; a retry or a send from the queue that is closed) stays in the queue: that photo is
+  // kept on purpose, to be sent later. If the server had already made the diagnosis it is in the history;
+  // an answer that came before the request was closed is kept as an answer.
   cancel: () => void
   reset: () => void
   // the farmer signed out: the answers, the banner, the notes and the photos of answers go; another farmer
@@ -118,8 +118,15 @@ export function createDiagnosisStore(deps: Deps) {
     const refreshQueued = () => set({ queued: queue.list() })
 
     // `fromQueue`: the farmer pressed "Retry" on the queue screen, which shows the outcome itself; the
-    // analysis screen shows the outcome of a fresh analysis.
-    async function send(pending: PendingDiagnosis, startedIn: number, fromQueue = false) {
+    // analysis screen shows the outcome of a fresh analysis. `again`: the entry was sent before and failed (a
+    // retry, or a send from the queue), so it was already kept for later: if the farmer closes this request,
+    // the entry stays as it was, only a fresh analysis that is closed leaves the queue.
+    async function send(
+      pending: PendingDiagnosis,
+      startedIn: number,
+      fromQueue = false,
+      again = false,
+    ) {
       if (inFlight.has(pending.key)) return
       inFlight.add(pending.key)
       const controller = new AbortController()
@@ -146,12 +153,14 @@ export function createDiagnosisStore(deps: Deps) {
             if (startedIn === flow) set({ phase: 'done', result, failure: null })
             return
           } catch (error) {
-            // closed by the farmer: the entry goes away with its photo, nothing is shown
+            // closed by the farmer: nothing is shown; the entry of a fresh analysis goes away with its photo
             if (controller.signal.aborted) {
-              try {
-                queue.remove(pending.key)
-              } catch {
-                // the file could not be deleted: the entry stays and the farmer can discard it in the queue
+              if (!again) {
+                try {
+                  queue.remove(pending.key)
+                } catch {
+                  // the file could not be deleted: the entry stays and the farmer can discard it in the queue
+                }
               }
               refreshQueued()
               return
@@ -245,7 +254,7 @@ export function createDiagnosisStore(deps: Deps) {
       retry: async () => {
         const { pending, phase } = get()
         if (!pending || phase !== 'failed') return
-        await send(pending, flow)
+        await send(pending, flow, false, true)
       },
       reanalyze: async (id, crop) => {
         const source = get().results[id]?.photoPath
@@ -291,7 +300,7 @@ export function createDiagnosisStore(deps: Deps) {
           return
         }
         set({ ...INITIAL, crop: entry.pending.crop, pending: entry.pending, queued: queue.list() })
-        await send(entry.pending, flow, true)
+        await send(entry.pending, flow, true, true)
       },
       discard: (key) => {
         // the photo of a request in flight is being read; wait for the answer
