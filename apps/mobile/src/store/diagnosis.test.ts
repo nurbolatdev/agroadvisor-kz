@@ -240,6 +240,98 @@ describe('diagnosis flow', () => {
     expect(useDiagnosis.getState().result).toBeNull()
   })
 
+  describe('cancel', () => {
+    // a request that stays open until its signal is aborted, as a real one that is closed by the client
+    function hanging() {
+      const signals: (AbortSignal | undefined)[] = []
+      const api: DiagnosisApi = {
+        create: jest.fn(
+          (_pending, signal) =>
+            new Promise<DiagnosisResult>((_resolve, reject) => {
+              signals.push(signal)
+              signal?.addEventListener('abort', () => reject(new NetworkError()))
+            }),
+        ),
+      }
+      const memory = memoryQueue()
+      const useDiagnosis = createDiagnosisStore({
+        api,
+        prepare: async () => ({ uri: 'file:///p.jpg' }),
+        queue: memory.queue,
+      })
+      useDiagnosis.getState().selectCrop('tomato')
+      useDiagnosis.getState().setPhoto(PHOTO)
+      return { useDiagnosis, signals, ...memory }
+    }
+    const flush = async () => {
+      for (let i = 0; i < 6; i += 1) await Promise.resolve()
+    }
+
+    it('aborts the request in flight, empties the queue and leaves the flow idle', async () => {
+      const { useDiagnosis, signals, files } = hanging()
+      const running = useDiagnosis.getState().analyze()
+      await flush()
+      expect(signals[0]?.aborted).toBe(false)
+      expect(useDiagnosis.getState().queued).toHaveLength(1)
+
+      useDiagnosis.getState().cancel()
+      await running
+
+      expect(signals[0]?.aborted).toBe(true)
+      expect(useDiagnosis.getState().phase).toBe('idle')
+      expect(useDiagnosis.getState().failure).toBeNull()
+      expect(useDiagnosis.getState().queued).toHaveLength(0)
+      expect(useDiagnosis.getState().sendingKeys).toHaveLength(0)
+      expect(files.size).toBe(0)
+    })
+
+    it('does not retry by itself after a cancel', async () => {
+      const { useDiagnosis } = hanging()
+      const running = useDiagnosis.getState().analyze()
+      await flush()
+      useDiagnosis.getState().cancel()
+      await running
+
+      expect(useDiagnosis.getState().attempts).toBe(0)
+      expect(jest.mocked(useDiagnosis.getState().queued)).toHaveLength(0)
+    })
+
+    it('cancel while the photo is being prepared sends nothing and keeps nothing', async () => {
+      const { useDiagnosis, files } = hanging()
+      const running = useDiagnosis.getState().analyze()
+      useDiagnosis.getState().cancel()
+      await running
+
+      expect(useDiagnosis.getState().phase).toBe('idle')
+      expect(useDiagnosis.getState().queued).toHaveLength(0)
+      expect(files.size).toBe(0)
+    })
+
+    it('an answer that still comes through keeps the diagnosis as an answer', async () => {
+      let release: (value: DiagnosisResult) => void = () => undefined
+      const api: DiagnosisApi = {
+        create: jest.fn(() => new Promise<DiagnosisResult>((resolve) => (release = resolve))),
+      }
+      const useDiagnosis = createDiagnosisStore({
+        api,
+        prepare: async () => ({ uri: 'file:///p.jpg' }),
+        queue: memoryQueue().queue,
+      })
+      useDiagnosis.getState().selectCrop('tomato')
+      useDiagnosis.getState().setPhoto(PHOTO)
+      const running = useDiagnosis.getState().analyze()
+      await flush()
+
+      useDiagnosis.getState().cancel()
+      release(result())
+      await running
+
+      expect(useDiagnosis.getState().phase).toBe('idle')
+      expect(useDiagnosis.getState().results['d1']).toBeDefined()
+      expect(useDiagnosis.getState().queued).toHaveLength(0)
+    })
+  })
+
   it('does nothing without a crop and a photo, and ignores a second press while sending', async () => {
     const { useDiagnosis, sent } = setup([result()])
 

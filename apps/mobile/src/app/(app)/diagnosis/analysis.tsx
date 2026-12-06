@@ -25,7 +25,7 @@ export default function AnalysisScreen() {
   const failure = useDiagnosis((s) => s.failure)
   const analyze = useDiagnosis((s) => s.analyze)
   const retry = useDiagnosis((s) => s.retry)
-  const reset = useDiagnosis((s) => s.reset)
+  const cancel = useDiagnosis((s) => s.cancel)
   const queued = useDiagnosis((s) => s.queued.length)
   // no answer at all from the server: the photo is kept in the queue (shown as an offline card)
   const offline = failure?.messageKey === 'diagnosis.errors.network'
@@ -143,17 +143,17 @@ export default function AnalysisScreen() {
         </View>
       ) : null}
 
-      {/* leaving starts the flow over: `reset` bumps the flow, so a late answer does not open this screen's
-          result; the server may still have made the diagnosis, and then it is kept as an answer (the home
-          screen offers it) */}
+      {/* leaving starts the flow over and closes the request: `cancel` bumps the flow, so a late answer does
+          not open this screen's result; the server may still have made the diagnosis, and then it is kept
+          as an answer (the home screen offers it) */}
       <View style={styles.cancel}>
         <Button
           label={t('diagnosis.analysis.cancel')}
           variant="ghost"
           onPress={() => {
-            // leave first: after the reset there is no photo, and this screen would redirect itself
+            // leave first: after the cancel there is no photo, and this screen would redirect itself
             router.replace('/diagnosis')
-            reset()
+            cancel()
           }}
         />
       </View>
