@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native'
 
 import type { AppNotification } from '@/api/notifications'
 import { AppText, BackHeader, EmptyState, ErrorState, Screen } from '@/components/ui'
@@ -12,6 +12,8 @@ import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
 import { isMany, lookOf, targetOf, type NotificationTarget } from './helpers'
 import { useNotifications } from './useNotifications'
+
+const Separator = () => <View style={styles.separator} />
 
 // The notifications of the user (screen 20): what happened, most recent first, unread ones marked with a dot
 // and a tint. A line leads where the event is (the chat, the request, the result), and "Mark all as read"
@@ -106,7 +108,7 @@ export function NotificationsScreen() {
       ) : items.length === 0 ? (
         <EmptyState title={t('notifications.none')} message={t('notifications.noneHint')} />
       ) : (
-        <ScrollView testID="notifications-list" contentContainerStyle={styles.content}>
+        <>
           {state.failed ? (
             <AppText variant="small" color={colors.danger}>
               {t('notifications.refreshFailed')}
@@ -117,8 +119,16 @@ export function NotificationsScreen() {
               {t('notifications.resultFailed')}
             </AppText>
           ) : null}
-          <View style={styles.card}>
-            {items.map((item, index) => {
+          {/* A virtualized list: only the rows near the screen are mounted. The card is the list itself,
+              as high as its rows, and it scrolls inside the screen when there are more of them. */}
+          <FlatList
+            testID="notifications-list"
+            data={items}
+            keyExtractor={(item) => item.id}
+            style={styles.card}
+            contentContainerStyle={styles.content}
+            ItemSeparatorComponent={Separator}
+            renderItem={({ item }) => {
               const look = lookOf(item.type)
               const Icon = look.icon
               const unread = !item.readAt
@@ -129,39 +139,36 @@ export function NotificationsScreen() {
                 : t(`notifications.types.${item.type}.title`)
               const body = t(`notifications.types.${item.type}.body`)
               return (
-                <View key={item.id}>
-                  {index > 0 ? <View style={styles.separator} /> : null}
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={[title, body, when, unread ? t('notifications.unread') : '']
-                      .filter(Boolean)
-                      .join(', ')}
-                    onPress={() => press(item)}
-                    style={[styles.row, unread && styles.unreadRow]}
-                  >
-                    <View style={[styles.icon, { backgroundColor: look.background }]}>
-                      <Icon size={sizes.icon} color={look.color} />
-                    </View>
-                    <View style={styles.text}>
-                      <AppText variant="h2">{title}</AppText>
-                      <AppText variant="small" color={colors.textMuted}>
-                        {body}
-                      </AppText>
-                    </View>
-                    <View style={styles.meta}>
-                      <AppText variant="caption" color={colors.textMuted}>
-                        {when}
-                      </AppText>
-                      {unread ? (
-                        <View style={styles.dot} importantForAccessibility="no-hide-descendants" />
-                      ) : null}
-                    </View>
-                  </Pressable>
-                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={[title, body, when, unread ? t('notifications.unread') : '']
+                    .filter(Boolean)
+                    .join(', ')}
+                  onPress={() => press(item)}
+                  style={[styles.row, unread && styles.unreadRow]}
+                >
+                  <View style={[styles.icon, { backgroundColor: look.background }]}>
+                    <Icon size={sizes.icon} color={look.color} />
+                  </View>
+                  <View style={styles.text}>
+                    <AppText variant="h2">{title}</AppText>
+                    <AppText variant="small" color={colors.textMuted}>
+                      {body}
+                    </AppText>
+                  </View>
+                  <View style={styles.meta}>
+                    <AppText variant="caption" color={colors.textMuted}>
+                      {when}
+                    </AppText>
+                    {unread ? (
+                      <View style={styles.dot} importantForAccessibility="no-hide-descendants" />
+                    ) : null}
+                  </View>
+                </Pressable>
               )
-            })}
-          </View>
-        </ScrollView>
+            }}
+          />
+        </>
       )}
     </Screen>
   )
@@ -172,8 +179,11 @@ const styles = StyleSheet.create({
   back: { flex: 1 },
   readAll: { minHeight: sizes.touch, justifyContent: 'center' },
   loading: { marginTop: spacing.xl },
-  content: { paddingBottom: spacing.xl },
+  content: { flexGrow: 0 },
   card: {
+    // as high as the rows, but never higher than the space left on the screen
+    flexGrow: 0,
+    marginBottom: spacing.xl,
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.border,
