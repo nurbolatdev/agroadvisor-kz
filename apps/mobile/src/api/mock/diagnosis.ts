@@ -25,15 +25,15 @@ export function createMockDiagnosisApi({
   const wait = (signal?: AbortSignal) =>
     new Promise<void>((resolve, reject) => {
       if (signal?.aborted) return reject(new NetworkError())
-      const timer = setTimeout(resolve, delayMs)
-      signal?.addEventListener(
-        'abort',
-        () => {
-          clearTimeout(timer)
-          reject(new NetworkError())
-        },
-        { once: true },
-      )
+      const onAbort = () => {
+        clearTimeout(timer)
+        reject(new NetworkError())
+      }
+      const timer = setTimeout(() => {
+        signal?.removeEventListener('abort', onAbort)
+        resolve()
+      }, delayMs)
+      signal?.addEventListener('abort', onAbort, { once: true })
     })
 
   return {
