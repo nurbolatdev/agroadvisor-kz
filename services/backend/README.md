@@ -168,7 +168,7 @@ A modular monolith: one application, one package per business area. Each module 
 | `users` | Profiles and roles | done |
 | `access` | Feature access checks — code asks "may this user use feature X", not "is this user an admin", so paid features can be added later | done (one `FREE` plan for everyone; per-user plans and daily limits planned) |
 | `catalog` | Crops, diseases, treatments, regions; codes match the AI class registry | done |
-| `diagnosis` | Photo storage, AI service call, diagnosis history | done |
+| `diagnosis` | Photo storage, AI service call, diagnosis history, reviews of a diagnosis, AI quality for the admin | done |
 | `verification` | Agrochemist document verification | done |
 | `fields` | Fields of a farmer | done |
 | `calculations` | Farm economics per season | done |

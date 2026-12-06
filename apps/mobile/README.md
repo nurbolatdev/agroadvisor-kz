@@ -21,13 +21,14 @@ Done (screens in `src/app`, logic in `src/features`):
 - Agro-weather with spraying recommendations
 - Farm economics calculator (hectares and sotka)
 - Nearest agro-shop with route in external navigators (2GIS, Yandex Maps)
-- Regional disease map (behind the `diseaseMap` flag)
+- Regional disease map (behind the `diseaseMap` flag, on by default)
 - Notifications screen
 - Russian, Kazakh and English interface
 
 Not done yet:
 
-- Push notifications (the screen and tokens exist; delivery is not connected)
+- Push notifications (the backend accepts push tokens, but the app does not register for push yet and
+  delivery is not connected)
 - Checks on real iOS and Android devices for the later screens (fields, chats, community, maps, weather,
   calculator)
 - Proofreading of the Kazakh texts

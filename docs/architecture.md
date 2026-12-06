@@ -7,7 +7,7 @@ Status column: **done** â€” exists in the repository and runs; **in progress** â
 | Component | Responsibility | Technology | Status |
 | --- | --- | --- | --- |
 | Mobile app | Registration and sign-in, photo diagnosis, history, reference, fields, agrochemists and chats, requests, notifications, community, shops map, disease map, agro-weather, farm calculator, agrochemist cabinet. Push delivery is not connected; the later screens are not yet checked on devices | React Native (Expo), TypeScript | in progress |
-| Admin web | Sign-in, agrochemist verification, diseases, users, AI quality, shops, community moderation and the dashboard numbers on the real API. Complaints, the funnel and time-to-advice charts still show demo data | React, TypeScript, Vite | in progress |
+| Admin web | Sign-in, agrochemist verification, diseases, users, AI quality, shops, community moderation and statistics, complaints, invitations of agrochemists and the dashboard numbers on the real API. Only the funnel and time-to-first-advice charts still show demo data | React, TypeScript, Vite | in progress |
 | Backend | All modules listed under "Backend modules". Push delivery is a logging stub | Spring Boot, Maven | in progress |
 | AI service | Plant disease recognition from photo, photo quality check | Python, FastAPI, PyTorch | done |
 | PostgreSQL | Primary data storage (PostGIS image), schema in Flyway migrations | PostgreSQL | done |
@@ -48,7 +48,7 @@ One package per module under `kz.agroadvisor`. The intended layout, written in e
 | --- | --- |
 | `auth`, `users` | done: registration, sign-in, refresh-token rotation with a reuse window (ADR 0003), roles, rate limits, first administrator from the environment, admin user management |
 | `catalog` | done: crops, diseases, treatments, regions; admin editing endpoints |
-| `diagnosis` | done: see the flow above, plus the agrochemist's review of a diagnosis |
+| `diagnosis` | done: see the flow above, plus the agrochemist's and the admin's review of a diagnosis and the AI quality statistics for the admin |
 | `verification` | done: agrochemist documents and the admin decision |
 | `access` | feature-access layer, minimal |
 | `common` | shared pieces: errors, cache, rate limiting, configuration checks, image handling |
@@ -59,11 +59,11 @@ One package per module under `kz.agroadvisor`. The intended layout, written in e
 | `shops` | done: shops of the map and shop requests (ADR 0011) |
 | `weather` | done: forecast and spraying windows from Open-Meteo, cached in Redis (ADR 0010) |
 | `calculations` | done: farm economics per season |
-| `analytics` | done: dashboard numbers, AI quality, the disease map by region and outbreak alerts with an hourly job (ADR 0014) |
+| `analytics` | done: dashboard numbers, community statistics, the disease map by region and outbreak alerts with an hourly job (ADR 0014, proposed) |
 
 ## File storage
 
-Photos of plants, consultation photos and agrochemist documents (diplomas, certificates) are kept in an S3-compatible storage (SeaweedFS), in one bucket, under separate key prefixes (`diagnoses/` and `agrochemist-documents/`); the database stores only object keys. The bucket is private: it has no public read policy, and nothing hands out public or presigned links to its objects. Only the backend reads and writes it, and every read goes through a backend endpoint that checks who is asking (the owner of a diagnosis, or an admin for a document under review). A file is therefore never reachable by knowing or guessing its URL. If a separate bucket is needed later (for example for documents), it is configured with `app.documents.bucket`.
+Photos of plants, consultation photos, community photos and agrochemist documents (diplomas, certificates) are kept in an S3-compatible storage (SeaweedFS), in one bucket, under separate key prefixes (`diagnoses/`, `consultations/`, `community/` and `agrochemist-documents/`); the database stores only object keys. The bucket is private: it has no public read policy, and nothing hands out public or presigned links to its objects. Only the backend reads and writes it, and every read goes through a backend endpoint that checks who is asking for its own area (the owner of a diagnosis, the participants of a consultation, the visibility rules of the community, or an admin for a document under review). A file is therefore never reachable by knowing or guessing its URL. If a separate bucket is needed later (for example for documents), it is configured with `app.documents.bucket`.
 
 ## Roles
 
