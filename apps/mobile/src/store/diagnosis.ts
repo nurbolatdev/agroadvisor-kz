@@ -69,6 +69,12 @@ type DiagnosisState = {
   resend: (key: string) => Promise<void>
   // throws an entry of the queue away together with its photo
   discard: (key: string) => void
+  // "Cancel" on the analysis screen: the flow starts over like `reset`, and the request in flight is closed,
+  // its entry leaves the queue with its photo. A request that is not in flight (it failed, for example the
+  // offline card) leaves its entry in the queue: that photo is kept on purpose, to be sent later. If the
+  // server had already made the diagnosis it is in the history; an answer that came before the request was
+  // closed is kept as an answer.
+  cancel: () => void
   reset: () => void
   // the farmer signed out: the answers, the banner, the notes and the photos of answers go; another farmer
   // may sign in on this phone. The queue stays untouched.
@@ -104,6 +110,9 @@ export function createDiagnosisStore(deps: Deps) {
   let answersEpoch = 0
   // Keys that are being sent right now: a second tap on "Retry" must not start a second request.
   const inFlight = new Set<string>()
+  // The requests in flight can be closed by `cancel` (only `cancel` aborts a controller): a request that ends
+  // with its controller aborted was closed that way, so its end is not a failure, the entry just goes away.
+  const controllers = new Map<string, AbortController>()
 
   return create<DiagnosisState>((set, get) => {
     const refreshQueued = () => set({ queued: queue.list() })
@@ -113,6 +122,8 @@ export function createDiagnosisStore(deps: Deps) {
     async function send(pending: PendingDiagnosis, startedIn: number, fromQueue = false) {
       if (inFlight.has(pending.key)) return
       inFlight.add(pending.key)
+      const controller = new AbortController()
+      controllers.set(pending.key, controller)
       const epoch = answersEpoch
       set((s) => ({ sendingKeys: [...s.sendingKeys, pending.key] }))
       try {
@@ -121,7 +132,7 @@ export function createDiagnosisStore(deps: Deps) {
           // a request that was left behind (the farmer went on) does not count for the current flow
           if (startedIn === flow) set((s) => ({ attempts: s.attempts + 1 }))
           try {
-            const result = await api.create(pending)
+            const result = await api.create(pending, controller.signal)
             // the server has the diagnosis, so the entry leaves the queue even if the screen moved on;
             // the photo stays for the result screen
             const photoPath = queue.release(pending.key)
@@ -135,6 +146,16 @@ export function createDiagnosisStore(deps: Deps) {
             if (startedIn === flow) set({ phase: 'done', result, failure: null })
             return
           } catch (error) {
+            // closed by the farmer: the entry goes away with its photo, nothing is shown
+            if (controller.signal.aborted) {
+              try {
+                queue.remove(pending.key)
+              } catch {
+                // the file could not be deleted: the entry stays and the farmer can discard it in the queue
+              }
+              refreshQueued()
+              return
+            }
             if (error instanceof NetworkError && attempt < autoRetries && startedIn === flow)
               continue
             const failure = toDiagnosisFailure(error)
@@ -164,6 +185,7 @@ export function createDiagnosisStore(deps: Deps) {
         }
       } finally {
         inFlight.delete(pending.key)
+        controllers.delete(pending.key)
         set((s) => ({ sendingKeys: s.sendingKeys.filter((key) => key !== pending.key) }))
       }
     }
@@ -280,6 +302,13 @@ export function createDiagnosisStore(deps: Deps) {
           queued: queue.list(),
           ...(s.pending?.key === key ? INITIAL : {}),
         }))
+      },
+      cancel: () => {
+        const key = get().pending?.key
+        flow += 1
+        // only a request in flight has a controller
+        if (key) controllers.get(key)?.abort()
+        set({ crop: null, ...INITIAL })
       },
       reset: () => {
         flow += 1

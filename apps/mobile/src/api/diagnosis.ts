@@ -14,7 +14,8 @@ export const DIAGNOSIS_TIMEOUT_MS = 60_000
 
 export type DiagnosisApi = {
   // The same PendingDiagnosis always sends the same key and the same file.
-  create: (pending: PendingDiagnosis) => Promise<DiagnosisResult>
+  // `signal` closes the request when the farmer cancels the analysis.
+  create: (pending: PendingDiagnosis, signal?: AbortSignal) => Promise<DiagnosisResult>
 }
 
 // Reading what was made before: the history screen and a result opened from it.
@@ -34,7 +35,7 @@ export function createDiagnosisApi(
   newForm: () => FormData = () => new FormData(),
 ): DiagnosisApi & DiagnosisHistoryApi {
   return {
-    create: (pending) => {
+    create: (pending, signal) => {
       const form = newForm()
       form.append('crop', pending.crop)
       // React Native reads the file from its uri while sending
@@ -48,6 +49,7 @@ export function createDiagnosisApi(
         formData: form,
         headers: { 'Idempotency-Key': pending.key },
         timeoutMs: DIAGNOSIS_TIMEOUT_MS,
+        signal,
       })
     },
     list: (page, size) =>

@@ -268,6 +268,71 @@ describe('api client', () => {
     }
   })
 
+  describe('a signal of the caller', () => {
+    function hangingClient() {
+      const fetchFn = jest.fn(
+        (_url: RequestInfo | URL, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            // as the real fetch: a signal that is aborted already fails at once
+            if (init?.signal?.aborted) reject(new TypeError('aborted'))
+            init?.signal?.addEventListener('abort', () => reject(new TypeError('aborted')))
+          }),
+      )
+      const client = createApiClient({
+        baseUrl: 'http://api',
+        fetchFn: fetchFn as unknown as typeof fetch,
+        getAccessToken: () => null,
+        refreshAccessToken: async () => null,
+      })
+      return { client, fetchFn }
+    }
+
+    it('closes the request in flight and ends as a NetworkError', async () => {
+      const { client } = hangingClient()
+      const caller = new AbortController()
+      const running = client.request('/x', { signal: caller.signal }).catch((e: unknown) => e)
+      await Promise.resolve()
+
+      caller.abort()
+
+      expect(await running).toBeInstanceOf(NetworkError)
+    })
+
+    it('lets go of the signal when the request is over', async () => {
+      const caller = new AbortController()
+      const removed = jest.spyOn(caller.signal, 'removeEventListener')
+      const { client } = setup([json(200, { ok: true })])
+
+      await client.request('/x', { signal: caller.signal })
+
+      expect(removed).toHaveBeenCalledWith('abort', expect.any(Function))
+    })
+
+    it('sends nothing again when it is closed while the token is renewed', async () => {
+      const caller = new AbortController()
+      const { client, calls, refreshAccessToken } = setup([json(401, {}), json(200, {})])
+      refreshAccessToken.mockImplementation(async () => {
+        caller.abort()
+        return 'fresh'
+      })
+
+      const outcome = await client.request('/x', { signal: caller.signal }).catch((e: unknown) => e)
+
+      expect(outcome).toBeInstanceOf(NetworkError)
+      expect(calls).toHaveLength(1)
+    })
+
+    it('does not send a request whose signal is already aborted', async () => {
+      const { client } = hangingClient()
+      const caller = new AbortController()
+      caller.abort()
+
+      expect(
+        await client.request('/x', { signal: caller.signal }).catch((e: unknown) => e),
+      ).toBeInstanceOf(NetworkError)
+    })
+  })
+
   describe('timeout while the body is read', () => {
     // The headers arrive at once; the body is a promise that ends only when the request is aborted
     function stalledBodyClient(status: number) {

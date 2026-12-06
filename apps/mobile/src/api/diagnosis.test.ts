@@ -50,6 +50,16 @@ describe('diagnosis api', () => {
     ])
   })
 
+  it('hands the signal of the caller to the request, so that it can be closed', async () => {
+    const { api, calls } = setup()
+    const caller = new AbortController()
+    const pending = createPending('potato', 'file:///leaf.jpg', { newKey: () => 'key-12345678' })
+
+    await api.create(pending, caller.signal)
+
+    expect(calls[0].opts.signal).toBe(caller.signal)
+  })
+
   it('asks for a page of the history with page and size', async () => {
     const { api, calls } = setup()
 
