@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native'
 
 import type { AppNotification } from '@/api/notifications'
 import { AppText, BackHeader, EmptyState, ErrorState, Screen } from '@/components/ui'
@@ -12,6 +12,8 @@ import { colors, radii, sizes, spacing } from '@/theme/tokens'
 
 import { isMany, lookOf, targetOf, type NotificationTarget } from './helpers'
 import { useNotifications } from './useNotifications'
+
+const Separator = () => <View style={styles.separator} />
 
 // The notifications of the user (screen 20): what happened, most recent first, unread ones marked with a dot
 // and a tint. A line leads where the event is (the chat, the request, the result), and "Mark all as read"
@@ -106,7 +108,7 @@ export function NotificationsScreen() {
       ) : items.length === 0 ? (
         <EmptyState title={t('notifications.none')} message={t('notifications.noneHint')} />
       ) : (
-        <ScrollView testID="notifications-list" contentContainerStyle={styles.content}>
+        <>
           {state.failed ? (
             <AppText variant="small" color={colors.danger}>
               {t('notifications.refreshFailed')}
@@ -117,20 +119,27 @@ export function NotificationsScreen() {
               {t('notifications.resultFailed')}
             </AppText>
           ) : null}
+          {/* A virtualized list: only the rows near the screen are mounted. The card is as high as its
+              rows and scrolls inside the screen when there are more of them. The corners are clipped by a
+              plain View, not by the list. */}
           <View style={styles.card}>
-            {items.map((item, index) => {
-              const look = lookOf(item.type)
-              const Icon = look.icon
-              const unread = !item.readAt
-              const time = chatTimeLabel(item.updatedAt, now, i18n.language)
-              const when = time.kind === 'yesterday' ? t('notifications.yesterday') : time.value
-              const title = isMany(item)
-                ? t(`notifications.types.${item.type}.titleMany`, { count: item.count })
-                : t(`notifications.types.${item.type}.title`)
-              const body = t(`notifications.types.${item.type}.body`)
-              return (
-                <View key={item.id}>
-                  {index > 0 ? <View style={styles.separator} /> : null}
+            <FlatList
+              testID="notifications-list"
+              data={items}
+              keyExtractor={(item) => item.id}
+              style={styles.list}
+              ItemSeparatorComponent={Separator}
+              renderItem={({ item }) => {
+                const look = lookOf(item.type)
+                const Icon = look.icon
+                const unread = !item.readAt
+                const time = chatTimeLabel(item.updatedAt, now, i18n.language)
+                const when = time.kind === 'yesterday' ? t('notifications.yesterday') : time.value
+                const title = isMany(item)
+                  ? t(`notifications.types.${item.type}.titleMany`, { count: item.count })
+                  : t(`notifications.types.${item.type}.title`)
+                const body = t(`notifications.types.${item.type}.body`)
+                return (
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={[title, body, when, unread ? t('notifications.unread') : '']
@@ -157,11 +166,11 @@ export function NotificationsScreen() {
                       ) : null}
                     </View>
                   </Pressable>
-                </View>
-              )
-            })}
+                )
+              }}
+            />
           </View>
-        </ScrollView>
+        </>
       )}
     </Screen>
   )
@@ -172,14 +181,18 @@ const styles = StyleSheet.create({
   back: { flex: 1 },
   readAll: { minHeight: sizes.touch, justifyContent: 'center' },
   loading: { marginTop: spacing.xl },
-  content: { paddingBottom: spacing.xl },
   card: {
+    // as high as the rows, but never higher than the space left on the screen
+    flexGrow: 0,
+    flexShrink: 1,
+    marginBottom: spacing.xl,
     borderRadius: radii.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.white,
     overflow: 'hidden',
   },
+  list: { flexGrow: 0 },
   separator: { height: 1, backgroundColor: colors.border },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.md },
   unreadRow: { backgroundColor: colors.primarySoft },

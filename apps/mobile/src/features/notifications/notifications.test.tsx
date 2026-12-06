@@ -166,6 +166,16 @@ describe('notifications screen', () => {
     expect(mockApi.list).toHaveBeenCalledWith(expect.objectContaining({ size: 50 }))
   })
 
+  it('mounts only the rows near the screen of a long list', async () => {
+    mockApi.list.mockResolvedValue(
+      Array.from({ length: 50 }, (_, i) => note({ id: `n${i}`, count: i + 2 })),
+    )
+    await render(<NotificationsScreen />)
+
+    expect(await screen.findByText('New messages: 2')).toBeTruthy()
+    expect(screen.queryByText('New messages: 51')).toBeNull()
+  })
+
   it('says how many events a collapsed line holds', async () => {
     mockApi.list.mockResolvedValue([note({ count: 4 })])
     await render(<NotificationsScreen />)
