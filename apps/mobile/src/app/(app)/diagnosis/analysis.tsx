@@ -144,8 +144,8 @@ export default function AnalysisScreen() {
       ) : null}
 
       {/* leaving starts the flow over and closes the request: `cancel` bumps the flow, so a late answer does
-          not open this screen's result; the server may still have made the diagnosis, and then it is kept
-          as an answer (the home screen offers it) */}
+          not open this screen's result. The server may already have made the diagnosis: it is in the history,
+          and an answer that came before the request was closed is also offered by the home screen */}
       <View style={styles.cancel}>
         <Button
           label={t('diagnosis.analysis.cancel')}

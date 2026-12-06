@@ -70,8 +70,10 @@ type DiagnosisState = {
   // throws an entry of the queue away together with its photo
   discard: (key: string) => void
   // "Cancel" on the analysis screen: the flow starts over like `reset`, and the request in flight is closed,
-  // its entry leaves the queue with its photo. If the server had already made the diagnosis it is still in
-  // the history.
+  // its entry leaves the queue with its photo. A request that is not in flight (it failed, for example the
+  // offline card) leaves its entry in the queue: that photo is kept on purpose, to be sent later. If the
+  // server had already made the diagnosis it is in the history; an answer that came before the request was
+  // closed is kept as an answer.
   cancel: () => void
   reset: () => void
   // the farmer signed out: the answers, the banner, the notes and the photos of answers go; another farmer
@@ -108,10 +110,9 @@ export function createDiagnosisStore(deps: Deps) {
   let answersEpoch = 0
   // Keys that are being sent right now: a second tap on "Retry" must not start a second request.
   const inFlight = new Set<string>()
-  // The requests in flight can be closed by `cancel`; a key in `cancelled` was closed that way, so its failure
-  // is not a failure: the entry just goes away.
+  // The requests in flight can be closed by `cancel` (only `cancel` aborts a controller): a request that ends
+  // with its controller aborted was closed that way, so its end is not a failure, the entry just goes away.
   const controllers = new Map<string, AbortController>()
-  const cancelled = new Set<string>()
 
   return create<DiagnosisState>((set, get) => {
     const refreshQueued = () => set({ queued: queue.list() })
@@ -146,8 +147,12 @@ export function createDiagnosisStore(deps: Deps) {
             return
           } catch (error) {
             // closed by the farmer: the entry goes away with its photo, nothing is shown
-            if (cancelled.has(pending.key)) {
-              queue.remove(pending.key)
+            if (controller.signal.aborted) {
+              try {
+                queue.remove(pending.key)
+              } catch {
+                // the file could not be deleted: the entry stays and the farmer can discard it in the queue
+              }
               refreshQueued()
               return
             }
@@ -181,7 +186,6 @@ export function createDiagnosisStore(deps: Deps) {
       } finally {
         inFlight.delete(pending.key)
         controllers.delete(pending.key)
-        cancelled.delete(pending.key)
         set((s) => ({ sendingKeys: s.sendingKeys.filter((key) => key !== pending.key) }))
       }
     }
@@ -302,10 +306,8 @@ export function createDiagnosisStore(deps: Deps) {
       cancel: () => {
         const key = get().pending?.key
         flow += 1
-        if (key && inFlight.has(key)) {
-          cancelled.add(key)
-          controllers.get(key)?.abort()
-        }
+        // only a request in flight has a controller
+        if (key) controllers.get(key)?.abort()
         set({ crop: null, ...INITIAL })
       },
       reset: () => {
