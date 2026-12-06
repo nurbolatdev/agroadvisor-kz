@@ -119,55 +119,57 @@ export function NotificationsScreen() {
               {t('notifications.resultFailed')}
             </AppText>
           ) : null}
-          {/* A virtualized list: only the rows near the screen are mounted. The card is the list itself,
-              as high as its rows, and it scrolls inside the screen when there are more of them. */}
-          <FlatList
-            testID="notifications-list"
-            data={items}
-            keyExtractor={(item) => item.id}
-            style={styles.card}
-            contentContainerStyle={styles.content}
-            ItemSeparatorComponent={Separator}
-            renderItem={({ item }) => {
-              const look = lookOf(item.type)
-              const Icon = look.icon
-              const unread = !item.readAt
-              const time = chatTimeLabel(item.updatedAt, now, i18n.language)
-              const when = time.kind === 'yesterday' ? t('notifications.yesterday') : time.value
-              const title = isMany(item)
-                ? t(`notifications.types.${item.type}.titleMany`, { count: item.count })
-                : t(`notifications.types.${item.type}.title`)
-              const body = t(`notifications.types.${item.type}.body`)
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={[title, body, when, unread ? t('notifications.unread') : '']
-                    .filter(Boolean)
-                    .join(', ')}
-                  onPress={() => press(item)}
-                  style={[styles.row, unread && styles.unreadRow]}
-                >
-                  <View style={[styles.icon, { backgroundColor: look.background }]}>
-                    <Icon size={sizes.icon} color={look.color} />
-                  </View>
-                  <View style={styles.text}>
-                    <AppText variant="h2">{title}</AppText>
-                    <AppText variant="small" color={colors.textMuted}>
-                      {body}
-                    </AppText>
-                  </View>
-                  <View style={styles.meta}>
-                    <AppText variant="caption" color={colors.textMuted}>
-                      {when}
-                    </AppText>
-                    {unread ? (
-                      <View style={styles.dot} importantForAccessibility="no-hide-descendants" />
-                    ) : null}
-                  </View>
-                </Pressable>
-              )
-            }}
-          />
+          {/* A virtualized list: only the rows near the screen are mounted. The card is as high as its
+              rows and scrolls inside the screen when there are more of them. The corners are clipped by a
+              plain View, not by the list. */}
+          <View style={styles.card}>
+            <FlatList
+              testID="notifications-list"
+              data={items}
+              keyExtractor={(item) => item.id}
+              style={styles.list}
+              ItemSeparatorComponent={Separator}
+              renderItem={({ item }) => {
+                const look = lookOf(item.type)
+                const Icon = look.icon
+                const unread = !item.readAt
+                const time = chatTimeLabel(item.updatedAt, now, i18n.language)
+                const when = time.kind === 'yesterday' ? t('notifications.yesterday') : time.value
+                const title = isMany(item)
+                  ? t(`notifications.types.${item.type}.titleMany`, { count: item.count })
+                  : t(`notifications.types.${item.type}.title`)
+                const body = t(`notifications.types.${item.type}.body`)
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={[title, body, when, unread ? t('notifications.unread') : '']
+                      .filter(Boolean)
+                      .join(', ')}
+                    onPress={() => press(item)}
+                    style={[styles.row, unread && styles.unreadRow]}
+                  >
+                    <View style={[styles.icon, { backgroundColor: look.background }]}>
+                      <Icon size={sizes.icon} color={look.color} />
+                    </View>
+                    <View style={styles.text}>
+                      <AppText variant="h2">{title}</AppText>
+                      <AppText variant="small" color={colors.textMuted}>
+                        {body}
+                      </AppText>
+                    </View>
+                    <View style={styles.meta}>
+                      <AppText variant="caption" color={colors.textMuted}>
+                        {when}
+                      </AppText>
+                      {unread ? (
+                        <View style={styles.dot} importantForAccessibility="no-hide-descendants" />
+                      ) : null}
+                    </View>
+                  </Pressable>
+                )
+              }}
+            />
+          </View>
         </>
       )}
     </Screen>
@@ -179,10 +181,10 @@ const styles = StyleSheet.create({
   back: { flex: 1 },
   readAll: { minHeight: sizes.touch, justifyContent: 'center' },
   loading: { marginTop: spacing.xl },
-  content: { flexGrow: 0 },
   card: {
     // as high as the rows, but never higher than the space left on the screen
     flexGrow: 0,
+    flexShrink: 1,
     marginBottom: spacing.xl,
     borderRadius: radii.lg,
     borderWidth: 1,
@@ -190,6 +192,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     overflow: 'hidden',
   },
+  list: { flexGrow: 0 },
   separator: { height: 1, backgroundColor: colors.border },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.md },
   unreadRow: { backgroundColor: colors.primarySoft },
